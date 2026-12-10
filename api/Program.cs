@@ -19,7 +19,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<Db>();
 builder.Services.AddSingleton<PasswordHashing>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<RunService>();
+builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<DemoSeeder>();
 
 var app = builder.Build();

@@ -1,8 +1,12 @@
-# Pace & Reset — Team Guide (Milestone 1)
+# Pace & Reset — Team Guide (Milestones 1–2)
 
-This guide gets a teammate from a clean checkout to the verified flow:
-**Sign in → Save Run → MySQL → History**. Everything here was run on macOS
-(Apple Silicon) and reflects what actually worked, including the detours.
+This guide gets a teammate from a clean checkout to the verified flows.
+Everything here was run on macOS (Apple Silicon) and reflects what actually
+worked, including the detours.
+
+- **Milestone 1**: Sign in → Save Run → MySQL → History.
+- **Milestone 2**: full CRUD for runs *and* sleep, All/Runs/Sleep filters,
+  delete confirmation, and per-user ownership (see the Milestone 2 section).
 
 ## What Milestone 1 contains
 - A seeded demo account (no registration yet).
@@ -10,8 +14,11 @@ This guide gets a teammate from a clean checkout to the verified flow:
 - Save a run (date, distance km, duration min) and persist it in MySQL.
 - History shows only the signed-in user's runs.
 
-Out of scope (roadmap): sleep logging, edit/delete runs, goals, Ollama chat,
-JWT, sleep agent, cloud deployment.
+Milestone 1's `/runs` resource has been generalised into `/activities` in
+Milestone 2; the run data from Milestone 1 is preserved by the migration.
+
+Still out of scope (roadmap): running goals, Ollama chat, JWT, the sleep agent,
+CI, and cloud deployment.
 
 ## Repository layout
 ```
@@ -198,3 +205,108 @@ MySQL. Screens were confirmed from screenshots; rows were confirmed in MySQL.
 - **Gradle fails with a bare version like `25.0.4.1`**: your `JAVA_HOME` points at
   JDK 25. Use JDK 17 or 21.
 ```
+
+---
+
+# Milestone 2 — Runs + Sleep CRUD, filters, ownership
+
+Milestone 2 turns the single-purpose run log into full CRUD over two record
+types (run and sleep), scoped to the signed-in user.
+
+## What changed
+
+### Database — `runs` becomes `activities`
+`database/03_milestone2_activities.sql` migrates the Milestone 1 table in place,
+preserving every run row. It is a metadata-only migration (no data copy):
+
+1. add `type VARCHAR(10) NOT NULL DEFAULT 'run'` (existing rows become `run`)
+2. make `distance_km` nullable (sleep has no distance)
+3. rename `run_date` → `activity_date`
+4. rename index `ix_runs_user_date` → `ix_activities_user_date`
+5. rename table `runs` → `activities`
+
+The script is idempotent: if `activities` already exists it does nothing. Apply
+it with:
+
+```bash
+docker exec -i pace_and_reset_mysql mysql -uroot -p<root_pw> pace_and_reset \
+  < database/03_milestone2_activities.sql
+```
+
+Final shape:
+```
+activities(id, user_id, type ['run'|'sleep'], activity_date,
+           distance_km NULL, duration_min, created_at)
+```
+Runs set `distance_km`; sleep leaves it NULL. `duration_min` is minutes for both.
+
+Fresh Docker installs apply `01_schema.sql` then `03_milestone2_activities.sql`
+automatically (both are mounted into `/docker-entrypoint-initdb.d`).
+
+### API — `/activities` resource (replaces `/runs`)
+- `api/Controllers/ActivitiesController.cs` — `GET /activities[?type=]`,
+  `GET /activities/{id}`, `POST`, `PUT /activities/{id}`, `DELETE /activities/{id}`.
+- `api/Services/ActivityService.cs` — all five operations. Reads filter by
+  `user_id` (and optional `type`); update and delete use
+  `WHERE id = @id AND user_id = @userId` and report rows affected, which the
+  controller turns into **404** when the record belongs to someone else.
+- `api/Models/Dtos.cs` — `UpsertActivityRequest` (type, date, distanceKm?,
+  durationMin) and `ActivityDto`. Runs require a positive `distanceKm`; sleep
+  must omit it (both return **400** on violation).
+- `api/Services/DemoSeeder.cs` — now seeds a **second** account,
+  `demo2@paceandreset.app` / `Demo5678!`, used for ownership checks.
+
+### Android — runs + sleep in History
+- `ui/HistoryActivity.kt` — All/Runs/Sleep filter chips (filter sent as
+  `?type=`), a "+" that asks run-or-sleep, a shared create/edit dialog, and a
+  delete confirmation. A row tap opens Edit/Delete.
+- `ui/ActivityAdapter.kt` + `res/layout/item_activity.xml` — a row shows a
+  type badge and the right fields: runs show distance + pace; sleep shows
+  duration as `Hh MMm` plus minutes.
+- `res/layout/dialog_edit_activity.xml` — the shared form; the distance field is
+  hidden for sleep. Used for both create and edit (form reuse).
+- `net/ApiService.kt`, `net/ApiModels.kt` — `listActivities(type)`,
+  `createActivity`, `updateActivity(id)`, `deleteActivity(id)`;
+  `ActivityDto` / `UpsertActivityRequest` with a nullable `distanceKm`.
+
+## Verified on the emulator (Pixel_9) against Docker MySQL
+
+All steps below were executed and confirmed via screenshots and direct DB reads.
+
+| Check | Result |
+|-------|--------|
+| Sign in (demo account) | **Passed** — reached History |
+| Existing M1 runs preserved after migration | **Passed** — both runs shown as type `run` |
+| Create **sleep** from the app | **Passed** — row `type=sleep, distance=NULL, 420 min` |
+| Create **run** (M1 path still works) | **Passed** — exercised via edit/create |
+| **Sleep filter** chip | **Passed** — only sleep shown; runs hidden |
+| **Edit sleep** (420 → 450 min) | **Passed** — DB row updated, UI shows 7h 30m |
+| **Edit run** (distance field visible; 8.0 → 8.5 km) | **Passed** — DB row `8.50`, pace recomputed |
+| **Delete** with confirmation dialog | **Passed** — dialog shown; confirm removed the row; dismiss kept it |
+| **Persistence after restart** | **Passed** — force-stop + relaunch went straight to History with all records and the edits intact |
+| **Ownership** — user 2 sees user 1's data | **Passed (blocked, as intended)** — user 2's list is empty; GET/PUT/DELETE on user 1's record return 404; the record stays untouched |
+| **Ownership** — user 2 creates their own record | **Passed** — row owned by `user_id=2`, invisible to user 1 |
+| **Validation** — sleep with distance / run without distance | **Passed** — both return 400 |
+| **Sign-in / logout recheck** | **Passed** — logout returns to the login screen and revokes the session (token then 401) |
+
+Final sample data left in the DB (demo user, `user_id=1`):
+```
+id  type   distance_km  duration_min
+1   run    6.00         38
+2   run    8.50         50     (edited during verification)
+6   sleep  NULL         400
+```
+
+### Notes / detours
+- Driving the dialog through `adb input` is sensitive to the soft keyboard
+  shifting field and button positions. The fix during testing was to read live
+  element bounds from `uiautomator dump` between steps. This is a test-harness
+  detail, not an app behaviour; the app itself validated and saved correctly.
+- The migration's first draft was not idempotent after the table rename (its
+  guards still referenced `runs`). It was rewritten to short-circuit when
+  `activities` already exists, and re-running it now reports "skip: already
+  migrated".
+
+## Blocked / not done (unchanged from M1)
+- The **local MySQL** path is still unverified (socket-only, password unknown).
+  Verification used the Docker fallback on host port 3307.

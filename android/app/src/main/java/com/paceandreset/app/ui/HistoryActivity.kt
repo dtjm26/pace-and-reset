@@ -11,22 +11,30 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.paceandreset.app.R
 import com.paceandreset.app.data.SessionStore
 import com.paceandreset.app.databinding.ActivityHistoryBinding
-import com.paceandreset.app.databinding.DialogAddRunBinding
+import com.paceandreset.app.databinding.DialogEditActivityBinding
+import com.paceandreset.app.net.ActivityDto
 import com.paceandreset.app.net.ApiClient
-import com.paceandreset.app.net.CreateRunRequest
+import com.paceandreset.app.net.UpsertActivityRequest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * Shows the signed-in user's runs in a RecyclerView and lets them save a new run
- * via a dialog. All calls carry the stored bearer token. A 401 means the session
- * expired or was revoked, so the user is sent back to sign in.
+ * History for both runs and sleep. Supports:
+ *  - All / Runs / Sleep filter chips (filter is applied server-side via ?type=)
+ *  - Add (choose run or sleep) using a shared dialog
+ *  - Tap a row to edit or delete (delete asks for confirmation)
+ *
+ * All calls carry the stored bearer token and are scoped to the signed-in user
+ * on the server. A 401 clears the token and returns to sign in.
  */
 class HistoryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityHistoryBinding
     private lateinit var session: SessionStore
-    private val adapter = RunAdapter()
+    private val adapter = ActivityAdapter(onClick = ::showRowActions)
+
+    // null = all; otherwise "run" or "sleep".
+    private var currentFilter: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,8 +48,8 @@ class HistoryActivity : AppCompatActivity() {
         binding = ActivityHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.runsList.layoutManager = LinearLayoutManager(this)
-        binding.runsList.adapter = adapter
+        binding.activityList.layoutManager = LinearLayoutManager(this)
+        binding.activityList.adapter = adapter
 
         binding.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId == R.id.action_sign_out) {
@@ -49,81 +57,185 @@ class HistoryActivity : AppCompatActivity() {
             } else false
         }
 
-        binding.addRunFab.setOnClickListener { showAddRunDialog() }
+        binding.filterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            currentFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipRuns -> "run"
+                R.id.chipSleep -> "sleep"
+                else -> null
+            }
+            loadActivities()
+        }
 
-        loadRuns()
+        binding.addFab.setOnClickListener { showAddTypePicker() }
+
+        loadActivities()
     }
 
-    private fun loadRuns() {
+    private fun loadActivities() {
         setLoading(true)
         lifecycleScope.launch {
             try {
-                val response = ApiClient.service.listRuns(ApiClient.bearer(session.token!!))
+                val response = ApiClient.service.listActivities(
+                    ApiClient.bearer(session.token!!), currentFilter
+                )
                 when {
                     response.code() == 401 -> handleExpiredSession()
                     response.isSuccessful -> {
-                        val runs = response.body().orEmpty()
-                        adapter.submit(runs)
+                        val items = response.body().orEmpty()
+                        adapter.submit(items)
                         binding.emptyView.visibility =
-                            if (runs.isEmpty()) View.VISIBLE else View.GONE
+                            if (items.isEmpty()) View.VISIBLE else View.GONE
                     }
-                    else -> toast(getString(R.string.load_runs_failed))
+                    else -> toast(getString(R.string.load_activities_failed))
                 }
             } catch (e: Exception) {
-                toast(getString(R.string.load_runs_failed) + "\n" + (e.message ?: ""))
+                toast(getString(R.string.load_activities_failed) + "\n" + (e.message ?: ""))
             } finally {
                 setLoading(false)
             }
         }
     }
 
-    private fun showAddRunDialog() {
-        val dialogBinding = DialogAddRunBinding.inflate(layoutInflater)
-        dialogBinding.dateInput.setText(LocalDate.now().toString()) // prefill today, YYYY-MM-DD
+    // ---- Add ----
+
+    private fun showAddTypePicker() {
+        val options = arrayOf(getString(R.string.add_run), getString(R.string.add_sleep))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_title)
+            .setItems(options) { _, which ->
+                val type = if (which == 0) "run" else "sleep"
+                showEditDialog(type = type, existing = null)
+            }
+            .show()
+    }
+
+    // ---- Shared create/edit dialog ----
+
+    private fun showEditDialog(type: String, existing: ActivityDto?) {
+        val dialogBinding = DialogEditActivityBinding.inflate(layoutInflater)
+        val isRun = type == "run"
+
+        // Distance only applies to runs.
+        dialogBinding.distanceLayout.visibility = if (isRun) View.VISIBLE else View.GONE
+
+        if (existing != null) {
+            dialogBinding.dateInput.setText(existing.date)
+            dialogBinding.durationInput.setText(existing.durationMin.toString())
+            if (isRun) dialogBinding.distanceInput.setText(
+                (existing.distanceKm ?: 0.0).toString()
+            )
+        } else {
+            dialogBinding.dateInput.setText(LocalDate.now().toString())
+        }
+
+        val titleRes = when {
+            existing != null && isRun -> R.string.edit_run_title
+            existing != null -> R.string.edit_sleep_title
+            isRun -> R.string.save_run_title
+            else -> R.string.save_sleep_title
+        }
 
         AlertDialog.Builder(this)
-            .setTitle(R.string.save_run_title)
+            .setTitle(titleRes)
             .setView(dialogBinding.root)
-            .setPositiveButton(R.string.save) { _, _ -> saveRun(dialogBinding) }
+            .setPositiveButton(R.string.save) { _, _ ->
+                submitActivity(type, existing?.id, dialogBinding)
+            }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun saveRun(dialogBinding: DialogAddRunBinding) {
+    private fun submitActivity(type: String, existingId: Long?, dialogBinding: DialogEditActivityBinding) {
+        val isRun = type == "run"
         val date = dialogBinding.dateInput.text?.toString()?.trim().orEmpty()
-        val distance = dialogBinding.distanceInput.text?.toString()?.trim()?.toDoubleOrNull()
         val duration = dialogBinding.durationInput.text?.toString()?.trim()?.toIntOrNull()
+        val distance = if (isRun) {
+            dialogBinding.distanceInput.text?.toString()?.trim()?.toDoubleOrNull()
+        } else null
 
-        if (!isValidDate(date) || distance == null || distance <= 0.0 || duration == null || duration <= 0) {
-            toast(getString(R.string.invalid_input))
+        val valid = isValidDate(date) &&
+            duration != null && duration > 0 &&
+            (!isRun || (distance != null && distance > 0.0))
+        if (!valid) {
+            toast(getString(if (isRun) R.string.invalid_run_input else R.string.invalid_sleep_input))
             return
         }
+
+        val body = UpsertActivityRequest(
+            type = type,
+            date = date,
+            distanceKm = if (isRun) distance else null,
+            durationMin = duration!!
+        )
 
         setLoading(true)
         lifecycleScope.launch {
             try {
-                val response = ApiClient.service.createRun(
-                    ApiClient.bearer(session.token!!),
-                    CreateRunRequest(date = date, distanceKm = distance, durationMin = duration)
-                )
+                val response = if (existingId == null) {
+                    ApiClient.service.createActivity(ApiClient.bearer(session.token!!), body)
+                } else {
+                    ApiClient.service.updateActivity(ApiClient.bearer(session.token!!), existingId, body)
+                }
                 when {
                     response.code() == 401 -> handleExpiredSession()
                     response.isSuccessful -> {
-                        toast(getString(R.string.run_saved))
-                        loadRuns()
+                        toast(getString(R.string.activity_saved))
+                        loadActivities()
                     }
-                    else -> { setLoading(false); toast(getString(R.string.save_run_failed)) }
+                    else -> { setLoading(false); toast(getString(R.string.save_activity_failed)) }
                 }
             } catch (e: Exception) {
                 setLoading(false)
-                toast(getString(R.string.save_run_failed) + "\n" + (e.message ?: ""))
+                toast(getString(R.string.save_activity_failed) + "\n" + (e.message ?: ""))
             }
         }
     }
 
+    // ---- Row actions: edit or delete ----
+
+    private fun showRowActions(item: ActivityDto) {
+        val options = arrayOf(getString(R.string.edit), getString(R.string.delete))
+        AlertDialog.Builder(this)
+            .setItems(options) { _, which ->
+                if (which == 0) showEditDialog(item.type, item)
+                else confirmDelete(item)
+            }
+            .show()
+    }
+
+    private fun confirmDelete(item: ActivityDto) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.delete_title)
+            .setMessage(R.string.delete_message)
+            .setPositiveButton(R.string.delete) { _, _ -> deleteActivity(item.id) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun deleteActivity(id: Long) {
+        setLoading(true)
+        lifecycleScope.launch {
+            try {
+                val response = ApiClient.service.deleteActivity(ApiClient.bearer(session.token!!), id)
+                when {
+                    response.code() == 401 -> handleExpiredSession()
+                    response.isSuccessful -> {
+                        toast(getString(R.string.activity_deleted))
+                        loadActivities()
+                    }
+                    else -> { setLoading(false); toast(getString(R.string.delete_failed)) }
+                }
+            } catch (e: Exception) {
+                setLoading(false)
+                toast(getString(R.string.delete_failed) + "\n" + (e.message ?: ""))
+            }
+        }
+    }
+
+    // ---- Session / nav ----
+
     private fun signOut() {
         lifecycleScope.launch {
-            // Best-effort server-side revoke; the local token is cleared regardless.
             try {
                 session.token?.let { ApiClient.service.logout(ApiClient.bearer(it)) }
             } catch (_: Exception) { /* offline logout still clears locally */ }

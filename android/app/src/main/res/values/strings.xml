@@ -9,25 +9,49 @@
     <string name="login_failed">Sign in failed. Check your email and password.</string>
 
     <!-- History -->
-    <string name="history_title">Your runs</string>
-    <string name="add_run">Add run</string>
+    <string name="history_title">Your activities</string>
     <string name="sign_out">Sign out</string>
-    <string name="no_runs_yet">No runs yet. Tap “Add run”.</string>
-    <string name="run_saved">Run saved</string>
-    <string name="load_runs_failed">Could not load runs.</string>
-    <string name="save_run_failed">Could not save the run.</string>
+    <string name="no_activities_yet">Nothing logged yet. Tap + to add a run or sleep.</string>
+    <string name="load_activities_failed">Could not load your activities.</string>
+    <string name="save_activity_failed">Could not save.</string>
+    <string name="delete_failed">Could not delete.</string>
+    <string name="activity_saved">Saved</string>
+    <string name="activity_deleted">Deleted</string>
 
-    <!-- Save-run dialog -->
-    <string name="save_run_title">Save a run</string>
+    <!-- Filters -->
+    <string name="filter_all">All</string>
+    <string name="filter_runs">Runs</string>
+    <string name="filter_sleep">Sleep</string>
+
+    <!-- Add / type picker -->
+    <string name="add_title">Add</string>
+    <string name="add_run">Add a run</string>
+    <string name="add_sleep">Add sleep</string>
+
+    <!-- Save/edit dialog -->
+    <string name="save_run_title">Run</string>
+    <string name="save_sleep_title">Sleep</string>
+    <string name="edit_run_title">Edit run</string>
+    <string name="edit_sleep_title">Edit sleep</string>
     <string name="run_date">Date (YYYY-MM-DD)</string>
     <string name="distance_km">Distance (km)</string>
     <string name="duration_min">Duration (minutes)</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
-    <string name="invalid_input">Please enter a valid date, distance, and duration.</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="invalid_run_input">Enter a valid date, distance, and duration.</string>
+    <string name="invalid_sleep_input">Enter a valid date and duration.</string>
 
-    <!-- Row formatting -->
+    <!-- Delete confirmation -->
+    <string name="delete_title">Delete this record?</string>
+    <string name="delete_message">This cannot be undone.</string>
+
+    <!-- Row labels and formatting -->
+    <string name="type_run">Run</string>
+    <string name="type_sleep">Sleep</string>
     <string name="run_distance_fmt">%1$.2f km</string>
     <string name="run_duration_fmt">%1$d min</string>
     <string name="run_pace_fmt">%1$s /km</string>
+    <string name="sleep_duration_fmt">%1$dh %2$02dm</string>
 </resources>

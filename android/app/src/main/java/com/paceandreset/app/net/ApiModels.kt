@@ -1,6 +1,5 @@
 package com.paceandreset.app.net
 
-import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
 /** Request/response bodies that mirror the ASP.NET Core API DTOs. */
@@ -25,18 +24,24 @@ data class LoginResponse(
     val user: UserDto
 )
 
+/** type is "run" or "sleep". distanceKm is null for sleep. */
 @JsonClass(generateAdapter = true)
-data class CreateRunRequest(
-    val date: String,        // "YYYY-MM-DD"
-    val distanceKm: Double,
+data class UpsertActivityRequest(
+    val type: String,
+    val date: String,          // "YYYY-MM-DD"
+    val distanceKm: Double?,   // null for sleep
     val durationMin: Int
 )
 
 @JsonClass(generateAdapter = true)
-data class RunDto(
+data class ActivityDto(
     val id: Long,
-    val date: String,        // "YYYY-MM-DD"
-    val distanceKm: Double,
+    val type: String,
+    val date: String,          // "YYYY-MM-DD"
+    val distanceKm: Double?,   // null for sleep
     val durationMin: Int,
     val createdAt: String
-)
+) {
+    val isRun: Boolean get() = type == "run"
+    val isSleep: Boolean get() = type == "sleep"
+}

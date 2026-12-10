@@ -1,23 +1,26 @@
 # Pace & Reset
 
-A running tracker (sleep tracking is on the roadmap). **Milestone 1** delivers
-one verified vertical slice: **Sign in → Save Run → MySQL → History**.
+A running and sleep tracker.
+
+- **Milestone 1**: Sign in → Save Run → MySQL → History.
+- **Milestone 2**: full CRUD for runs and sleep, All/Runs/Sleep filters, delete
+  confirmation, and per-user record ownership.
 
 - `api/` — ASP.NET Core Web API (.NET 10, controllers, Dapper, MySqlConnector)
 - `android/` — native Android app (Kotlin, XML + ViewBinding, Retrofit, RecyclerView)
-- `database/` — MySQL schema, optional seed, Docker fallback
+- `database/` — MySQL schema, migration, Docker fallback
 - `docs/` — architecture, team guide, presentation
 
 ## Start here
-1. `docs/ARCHITECTURE.md` — the plan and what Milestone 1 covers.
-2. `docs/TEAM_GUIDE.md` — exact setup and run commands, plus the verified flow.
+1. `docs/ARCHITECTURE.md` — the plan and what each milestone covers.
+2. `docs/TEAM_GUIDE.md` — exact setup/run commands and the verified results.
 3. `docs/PRESENTATION.md` — slides (Marp-compatible).
 
-## Demo account (test only)
-- email `demo@paceandreset.app`
-- password `Demo1234!`
+## Demo accounts (test only)
+- `demo@paceandreset.app` / `Demo1234!`  — owns the sample records
+- `demo2@paceandreset.app` / `Demo5678!` — used to verify ownership isolation
 
-Registration is out of scope for Milestone 1; the API seeds this one account.
+In-app registration is out of scope; the API seeds both accounts on startup.
 
 ## Security
 Credentials never live in Git. The API reads its connection string from

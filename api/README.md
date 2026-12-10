@@ -37,21 +37,29 @@ dotnet run --launch-profile http
 Binding to `0.0.0.0` lets the Android emulator reach the API at
 `http://10.0.2.2:5273/`. On startup the API seeds the demo account if missing.
 
-## Demo account (test only)
-- email: `demo@paceandreset.app`
-- password: `Demo1234!`
+## Demo accounts (test only)
+- `demo@paceandreset.app` / `Demo1234!`  — "Demo Runner" (owns the sample runs + sleep)
+- `demo2@paceandreset.app` / `Demo5678!` — "Second User" (used for ownership checks)
 
-Registration is out of scope for Milestone 1; the seeder creates this one user.
+Registration is out of scope; the seeder creates both users on startup.
 
 ## Endpoints
 
-| Method | Route          | Auth   | Notes |
-|--------|----------------|--------|-------|
-| GET    | `/health`      | none   | liveness |
-| POST   | `/auth/login`  | none   | `{email,password}` → `{token,expiresAt,user}` |
-| POST   | `/auth/logout` | bearer | revokes current session → 204 |
-| GET    | `/runs`        | bearer | caller's runs, newest first |
-| POST   | `/runs`        | bearer | `{date,distanceKm,durationMin}` → 201 created run |
+| Method | Route               | Auth   | Notes |
+|--------|---------------------|--------|-------|
+| GET    | `/health`           | none   | liveness |
+| POST   | `/auth/login`       | none   | `{email,password}` → `{token,expiresAt,user}` |
+| POST   | `/auth/logout`      | bearer | revokes current session → 204 |
+| GET    | `/activities`       | bearer | caller's activities, newest first. `?type=run` or `?type=sleep` filters |
+| GET    | `/activities/{id}`  | bearer | one activity owned by the caller, or 404 |
+| POST   | `/activities`       | bearer | `{type,date,distanceKm?,durationMin}` → 201 |
+| PUT    | `/activities/{id}`  | bearer | full update → 200, or 404 if not the caller's |
+| DELETE | `/activities/{id}`  | bearer | 204, or 404 if not the caller's |
+
+`type` is `"run"` or `"sleep"`. Runs require a positive `distanceKm`; sleep must
+omit it (both enforced with a 400 on violation). Every read/update/delete is
+scoped to the signed-in user via `WHERE ... AND user_id = @userId`, so another
+user's record returns 404.
 
 Auth header: `Authorization: Bearer <token>`. Tokens are opaque 64-hex-char
 server-side sessions with a 7-day expiry, revocable via logout (not JWT).
@@ -64,19 +72,23 @@ curl -s $B/health
 TOKEN=$(curl -s -X POST $B/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"demo@paceandreset.app","password":"Demo1234!"}' \
   | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
-curl -s -X POST $B/runs -H "Authorization: Bearer $TOKEN" \
+# create a run and a sleep
+curl -s -X POST $B/activities -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"date":"2025-12-09","distanceKm":6.0,"durationMin":38}'
-curl -s $B/runs -H "Authorization: Bearer $TOKEN"
+  -d '{"type":"run","date":"2025-12-11","distanceKm":5.0,"durationMin":30}'
+curl -s -X POST $B/activities -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"sleep","date":"2025-12-11","durationMin":420}'
+curl -s "$B/activities?type=sleep" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Layout
 ```
 api/
-  Program.cs                 service registration, startup seeding
-  Controllers/               HealthController, AuthController, RunsController
-  Services/                  AuthService, RunService, PasswordHashing,
+  Program.cs                 service registration, startup seeding (2 demo users)
+  Controllers/               HealthController, AuthController, ActivitiesController
+  Services/                  AuthService, ActivityService, PasswordHashing,
                              SessionAuthFilter (RequireSession), DemoSeeder
   Data/Db.cs                 opens MySQL connections from the connection string
-  Models/                    Entities (rows) and Dtos (request/response)
+  Models/                    Entities (Activity row) and Dtos (request/response)
 ```

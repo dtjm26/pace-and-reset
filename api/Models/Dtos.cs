@@ -15,15 +15,23 @@ public sealed record UserDto(long Id, string Email, string DisplayName);
 
 public sealed record LoginResponse(string Token, DateTime ExpiresAt, UserDto User);
 
-public sealed record CreateRunRequest(
-    // ISO date, e.g. "2025-12-09"
+// ---- Activities (Milestone 2) ----
+// A single resource covers both runs and sleep. type is "run" or "sleep".
+// Runs carry distanceKm; sleep omits it (null). durationMin is minutes for both.
+
+public sealed record UpsertActivityRequest(
+    [Required, RegularExpression("^(run|sleep)$", ErrorMessage = "type must be 'run' or 'sleep'.")]
+    string Type,
     [Required] DateOnly Date,
-    [Range(0.01, 1000)] decimal DistanceKm,
+    // Optional: required/positive for runs, must be absent for sleep. Enforced in
+    // the controller so the message is specific to each type.
+    [Range(0.01, 1000)] decimal? DistanceKm,
     [Range(1, 100000)] int DurationMin);
 
-public sealed record RunDto(
+public sealed record ActivityDto(
     long Id,
+    string Type,
     DateOnly Date,
-    decimal DistanceKm,
+    decimal? DistanceKm,
     int DurationMin,
     DateTime CreatedAt);

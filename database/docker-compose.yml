@@ -17,8 +17,10 @@ services:
       - "3307:3306"
     volumes:
       - pace_and_reset_data:/var/lib/mysql
-      # Applied only on first initialisation of an empty data dir:
+      # Applied in filename order only on first initialisation of an empty data
+      # dir. 01 creates the Milestone 1 schema; 03 migrates runs -> activities.
       - ./01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./03_milestone2_activities.sql:/docker-entrypoint-initdb.d/03_milestone2_activities.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$MYSQL_ROOT_PASSWORD"]
       interval: 5s

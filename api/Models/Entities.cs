@@ -22,12 +22,15 @@ public sealed class Session
     public DateTime? RevokedAt { get; set; }
 }
 
-public sealed class Run
+// One row per logged activity. type is "run" or "sleep". For runs DistanceKm is
+// set; for sleep it is null. DurationMin is minutes for both.
+public sealed class Activity
 {
     public long Id { get; set; }
     public long UserId { get; set; }
-    public DateTime RunDate { get; set; }
-    public decimal DistanceKm { get; set; }
+    public string Type { get; set; } = "run";
+    public DateTime ActivityDate { get; set; }
+    public decimal? DistanceKm { get; set; }
     public int DurationMin { get; set; }
     public DateTime CreatedAt { get; set; }
 }

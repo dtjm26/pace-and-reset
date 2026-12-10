@@ -1,14 +1,15 @@
 ---
 marp: true
-title: Pace & Reset — Milestone 1
+title: Pace & Reset — Milestones 1–2
 paginate: true
 ---
 
 # Pace & Reset
-### Milestone 1: Sign in → Save Run → MySQL → History
+### Milestones 1 & 2
 
-A running tracker (sleep comes later). This milestone is one vertical slice,
-built and verified end to end.
+A running and sleep tracker. Milestone 1 built the first vertical slice;
+Milestone 2 adds full CRUD for runs and sleep, with per-user ownership. Both
+were built and verified end to end on the emulator against real MySQL.
 
 ---
 
@@ -112,19 +113,88 @@ Each was found by actually building and running, not by assuming.
 
 ---
 
-## Roadmap
+# Milestone 2
+### Runs + Sleep CRUD, filters, ownership
 
-- Sleep logging and the optional sleep agent
-- Edit/delete runs; running goals
-- User registration in the app
-- JWT as an optional auth mode
+One record log becomes two types with full create/read/update/delete, scoped
+per user.
+
+---
+
+## Smallest migration: `runs` → `activities`
+
+Metadata-only, preserves every Milestone 1 run row:
+
+```
++ type VARCHAR(10) DEFAULT 'run'   (existing rows -> 'run')
+~ distance_km -> NULL allowed       (sleep has no distance)
+run_date  -> activity_date
+runs      -> activities             (table rename)
+```
+
+```
+activities(id, user_id, type, activity_date, distance_km NULL,
+           duration_min, created_at)
+```
+
+Idempotent: re-running reports "skip: already migrated".
+
+---
+
+## API — one resource, scoped to the user
+
+| Method | Route | Notes |
+|--------|-------|-------|
+| GET | `/activities?type=` | caller's records; filter run/sleep |
+| GET | `/activities/{id}` | 404 if not yours |
+| POST | `/activities` | `{type,date,distanceKm?,durationMin}` |
+| PUT | `/activities/{id}` | full update; 404 if not yours |
+| DELETE | `/activities/{id}` | 204; 404 if not yours |
+
+Update/delete use `WHERE id = @id AND user_id = @userId`. Runs need a positive
+distance; sleep must omit it (400 otherwise). Two seeded accounts for ownership
+tests.
+
+---
+
+## Android — History for both types
+
+- **All / Runs / Sleep** filter chips (sent as `?type=`)
+- "+" asks run or sleep; one shared dialog (distance hidden for sleep)
+- Tap a row → **Edit** or **Delete**; delete asks to confirm
+- Runs show distance + pace; sleep shows `Hh MMm`
+
+---
+
+## Verified on the emulator (real MySQL)
+
+- Sign in; M1 runs preserved after the migration — **passed**
+- Create / edit / delete **both** run and sleep — **passed**
+- All/Runs/Sleep filters — **passed**
+- Delete confirmation (confirm deletes, dismiss keeps) — **passed**
+- Restart app → still signed in, records + edits intact — **passed**
+- **Ownership**: user 2's list empty; GET/PUT/DELETE on user 1's record return
+  404; user 2's own record invisible to user 1 — **passed**
+- Sign-in / logout recheck (logout revokes session) — **passed**
+
+Nothing is reported as passing that was not actually run.
+
+---
+
+## Roadmap (later milestones)
+
+- Running goals
 - Local Ollama chat
+- JWT as an optional auth mode
+- The optional sleep agent
+- CI
 
-No cloud deployment or OpenAI key needed for Milestone 1.
+No cloud deployment or OpenAI key needed yet. In-app user registration also
+remains out of scope.
 
 ---
 
 # Thank you
 
-Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, ports, and
-credentials for the demo account.
+Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, and
+the two demo accounts.

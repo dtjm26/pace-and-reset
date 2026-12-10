@@ -2,14 +2,18 @@ package com.paceandreset.app.net
 
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Retrofit interface for the Pace & Reset API. The bearer token is passed per
  * call via the Authorization header so the single session token flows through
- * explicitly.
+ * explicitly. Activities cover both runs and sleep.
  */
 interface ApiService {
 
@@ -19,12 +23,29 @@ interface ApiService {
     @POST("auth/logout")
     suspend fun logout(@Header("Authorization") bearer: String): Response<Unit>
 
-    @GET("runs")
-    suspend fun listRuns(@Header("Authorization") bearer: String): Response<List<RunDto>>
-
-    @POST("runs")
-    suspend fun createRun(
+    // type is null for all, or "run" / "sleep" to filter.
+    @GET("activities")
+    suspend fun listActivities(
         @Header("Authorization") bearer: String,
-        @Body body: CreateRunRequest
-    ): Response<RunDto>
+        @Query("type") type: String?
+    ): Response<List<ActivityDto>>
+
+    @POST("activities")
+    suspend fun createActivity(
+        @Header("Authorization") bearer: String,
+        @Body body: UpsertActivityRequest
+    ): Response<ActivityDto>
+
+    @PUT("activities/{id}")
+    suspend fun updateActivity(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long,
+        @Body body: UpsertActivityRequest
+    ): Response<ActivityDto>
+
+    @DELETE("activities/{id}")
+    suspend fun deleteActivity(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long
+    ): Response<Unit>
 }
