@@ -1,0 +1,28 @@
+# ---- Secrets / local config ----
+*.local.json
+appsettings.*.local.json
+.env
+database/.env
+
+# ---- .NET ----
+bin/
+obj/
+*.user
+# user-secrets live outside the repo, but ignore any stray export
+secrets.json
+
+# ---- Android / Gradle ----
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/local.properties
+android/.idea/
+android/*.iml
+android/app/*.iml
+.cxx/
+
+# ---- OS / editor ----
+.DS_Store
+*.swp
+.vscode/

@@ -1,0 +1,29 @@
+# Fallback MySQL for Pace & Reset.
+# Only needed if the local MySQL server is unavailable.
+# Credentials come from database/.env (git-ignored). See .env.example.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: pace_and_reset_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env}
+      MYSQL_DATABASE: pace_and_reset
+      MYSQL_USER: ${MYSQL_USER:-pace_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set in .env}
+    ports:
+      # Host 3307 avoids colliding with a local MySQL already on 3306.
+      # The API connects to 127.0.0.1:3307 in the Docker-fallback setup.
+      - "3307:3306"
+    volumes:
+      - pace_and_reset_data:/var/lib/mysql
+      # Applied only on first initialisation of an empty data dir:
+      - ./01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pace_and_reset_data:

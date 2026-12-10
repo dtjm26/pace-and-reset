@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Pace &amp; Reset</string>
+
+    <!-- Login -->
+    <string name="sign_in">Sign in</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="login_failed">Sign in failed. Check your email and password.</string>
+
+    <!-- History -->
+    <string name="history_title">Your runs</string>
+    <string name="add_run">Add run</string>
+    <string name="sign_out">Sign out</string>
+    <string name="no_runs_yet">No runs yet. Tap “Add run”.</string>
+    <string name="run_saved">Run saved</string>
+    <string name="load_runs_failed">Could not load runs.</string>
+    <string name="save_run_failed">Could not save the run.</string>
+
+    <!-- Save-run dialog -->
+    <string name="save_run_title">Save a run</string>
+    <string name="run_date">Date (YYYY-MM-DD)</string>
+    <string name="distance_km">Distance (km)</string>
+    <string name="duration_min">Duration (minutes)</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="invalid_input">Please enter a valid date, distance, and duration.</string>
+
+    <!-- Row formatting -->
+    <string name="run_distance_fmt">%1$.2f km</string>
+    <string name="run_duration_fmt">%1$d min</string>
+    <string name="run_pace_fmt">%1$s /km</string>
+</resources>

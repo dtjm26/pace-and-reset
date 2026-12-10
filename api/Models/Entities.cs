@@ -1,0 +1,33 @@
+namespace PaceAndReset.Api.Models;
+
+// Database row shapes. Property names map to column names via Dapper
+// (snake_case columns are aliased in SQL, so these stay PascalCase).
+
+public sealed class User
+{
+    public long Id { get; set; }
+    public string Email { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class Session
+{
+    public long Id { get; set; }
+    public string Token { get; set; } = "";
+    public long UserId { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+}
+
+public sealed class Run
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public DateTime RunDate { get; set; }
+    public decimal DistanceKm { get; set; }
+    public int DurationMin { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
