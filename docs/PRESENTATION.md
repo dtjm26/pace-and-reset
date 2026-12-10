@@ -1,6 +1,6 @@
 ---
 marp: true
-title: Pace & Reset — Milestones 1–2
+title: Pace & Reset — Milestones 1–3
 paginate: true
 ---
 
@@ -181,20 +181,70 @@ Nothing is reported as passing that was not actually run.
 
 ---
 
+# Milestone 3
+### Assistant chatbot (local Ollama)
+
+Ask a wellness question in the app; get a reply from a local LLM, saved per user.
+No cloud API, no key.
+
+---
+
+## How it fits together
+
+```
+AssistantActivity (Kotlin) --Retrofit POST /chat--> ChatController (C#)
+    -> ChatService --HttpClient--> Ollama (qwen3:4b, localhost:11434)
+    -> INSERT chat_interactions (MySQL)
+    -> { reply, model } --> shown on screen
+```
+
+- Authenticated like everything else: `[RequireSession]`, scoped to the user.
+- Short system prompt: general running/sleep/wellness; no diagnoses or treatment.
+- The user's stored records are **not** attached to the prompt.
+- Backend-configurable: `Ollama:BaseUrl`, `Model`, `TimeoutSeconds`.
+
+---
+
+## Data + error handling
+
+- New table `chat_interactions(id, user_id, question, reply, model, created_at)`.
+- Migration `04_milestone3_chat.sql` is `CREATE TABLE IF NOT EXISTS` — safe on the
+  existing Docker volume and on a fresh DB; existing data preserved.
+- Only **successful** exchanges are saved.
+- Model down / timeout → `503 { retryable: true }`; the app shows a retry message
+  and keeps the question so Send retries it.
+
+---
+
+## Verified on the emulator (real Ollama + MySQL)
+
+- Ask a wellness question → **real reply** on screen — **passed**
+- Loading state ("Thinking…"), then reply — **passed**
+- Question + reply + correct `user_id` in MySQL — **passed**
+- Stop Ollama → app shows retry message, nothing saved — **passed**
+- Restart Ollama → retry returns a reply and saves it — **passed**
+- Sign-in / logout recheck; one Run and one Sleep CRUD — **passed**
+- Existing Milestone 1–2 data preserved — **passed**
+
+**Response times on this Mac (qwen3:4b):** cold first ≈ 14 s; warm follow-ups
+≈ 17–21 s (varies with reply length).
+
+---
+
 ## Roadmap (later milestones)
 
 - Running goals
-- Local Ollama chat
+- Dashboard redesign
 - JWT as an optional auth mode
 - The optional sleep agent
 - CI
 
-No cloud deployment or OpenAI key needed yet. In-app user registration also
-remains out of scope.
+Local Ollama is used throughout. No cloud deployment or OpenAI key needed.
+In-app user registration also remains out of scope.
 
 ---
 
 # Thank you
 
-Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, and
-the two demo accounts.
+Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, the
+two demo accounts, and the Ollama setup.

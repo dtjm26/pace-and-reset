@@ -1,4 +1,4 @@
-# Pace & Reset — Team Guide (Milestones 1–2)
+# Pace & Reset — Team Guide (Milestones 1–3)
 
 This guide gets a teammate from a clean checkout to the verified flows.
 Everything here was run on macOS (Apple Silicon) and reflects what actually
@@ -7,6 +7,8 @@ worked, including the detours.
 - **Milestone 1**: Sign in → Save Run → MySQL → History.
 - **Milestone 2**: full CRUD for runs *and* sleep, All/Runs/Sleep filters,
   delete confirmation, and per-user ownership (see the Milestone 2 section).
+- **Milestone 3**: an Assistant chatbot backed by a local Ollama model, with
+  each exchange saved per user (see the Milestone 3 section).
 
 ## What Milestone 1 contains
 - A seeded demo account (no registration yet).
@@ -17,8 +19,8 @@ worked, including the detours.
 Milestone 1's `/runs` resource has been generalised into `/activities` in
 Milestone 2; the run data from Milestone 1 is preserved by the migration.
 
-Still out of scope (roadmap): running goals, Ollama chat, JWT, the sleep agent,
-CI, and cloud deployment.
+Still out of scope (roadmap): running goals, a dashboard redesign, JWT, the
+sleep agent, CI, and cloud deployment.
 
 ## Repository layout
 ```
@@ -310,3 +312,113 @@ id  type   distance_km  duration_min
 ## Blocked / not done (unchanged from M1)
 - The **local MySQL** path is still unverified (socket-only, password unknown).
   Verification used the Docker fallback on host port 3307.
+
+---
+
+# Milestone 3 — Assistant chatbot (local Ollama)
+
+A mandatory chatbot: the user asks a wellness question in the app and gets a
+reply from a local LLM, saved per user. No cloud API or key is used.
+
+## Prerequisites (added this milestone)
+- **Ollama** running locally with the model pulled:
+  ```bash
+  ollama pull qwen3:4b
+  ollama serve        # or just launch the Ollama macOS app
+  ```
+  On the build machine Ollama ran as the macOS app (`/Applications/Ollama.app`),
+  serving on `http://localhost:11434`. `qwen3:4b` (2.5 GB) was already present.
+
+## What changed
+
+### Database — `chat_interactions`
+`database/04_milestone3_chat.sql` adds one table; it does not touch existing
+tables, so all runs, sleep, users, and sessions are preserved.
+```
+chat_interactions(id, user_id, question, reply, model, created_at)
+```
+`CREATE TABLE IF NOT EXISTS` makes it safe on the existing Docker volume and on a
+fresh setup. Apply on the running container with:
+```bash
+docker exec -i pace_and_reset_mysql mysql -uroot -p<root_pw> pace_and_reset \
+  < database/04_milestone3_chat.sql
+```
+Fresh Docker installs also run it automatically (mounted into
+`/docker-entrypoint-initdb.d` as `04_...`).
+
+### API — `POST /chat`
+- `api/Controllers/ChatController.cs` — small controller: `[RequireSession]`,
+  validates the question (1–2000 chars via `ChatRequest`), delegates to
+  `ChatService`, and maps a `ChatUnavailableException` to
+  `503 { error, retryable: true }`.
+- `api/Services/ChatService.cs` — builds a short system prompt (general running,
+  sleep, wellness guidance; no diagnoses or treatment), calls Ollama's
+  `POST /api/chat` with `stream:false` over a typed `HttpClient`, strips any
+  `<think>…</think>` block (qwen3 is a thinking model), saves the successful
+  exchange, and returns `{reply, model}`. The user's stored records are **not**
+  attached to the prompt.
+- `api/Services/OllamaOptions.cs` — bound from the `Ollama` config section
+  (`BaseUrl`, `Model`, `TimeoutSeconds`), overridable with env vars like
+  `Ollama__Model`. `Program.cs` registers the typed HttpClient with that base URL
+  and timeout.
+
+### Android — Assistant screen
+- `ui/AssistantActivity.kt` + `res/layout/activity_assistant.xml` — question
+  field, Send button, a "Thinking…" loading row, a scrollable selectable reply,
+  and a retry message on failure (the question is kept so Send retries it).
+  Uses the Graphite Mint palette (green toolbar, brand text colours).
+- `res/menu/history_menu.xml` — a new **Assistant** item opens the screen from
+  History's overflow menu.
+- `net/ApiService.kt` / `net/ApiModels.kt` — `chat(bearer, ChatRequest)` →
+  `ChatResponse`.
+- `net/ApiClient.kt` — the OkHttp read/call timeouts were raised to 130s/135s,
+  because a local LLM reply can take tens of seconds; the backend caps its own
+  Ollama call at 120s so the server's clear error wins over a client timeout.
+
+## Trace: Send → reply on screen
+```
+AssistantActivity.send()
+  -> ApiClient.service.chat(bearer, ChatRequest(question))        [Retrofit]
+  -> POST http://10.0.2.2:5273/chat                               [emulator -> host]
+  -> ChatController.Ask()           validates + [RequireSession]  [C# controller]
+  -> ChatService.AskAsync(userId, question)
+       -> HttpClient POST http://localhost:11434/api/chat         [Ollama]
+       -> parse reply, strip <think>…</think>
+       -> INSERT INTO chat_interactions (...)                     [MySQL]
+  -> 200 { reply, model }
+  -> AssistantActivity shows reply in replyText                   [displayed]
+```
+On failure anywhere in the Ollama call, `ChatService` throws
+`ChatUnavailableException`, the controller returns 503 `retryable:true`, and the
+app shows the retry message without saving a row.
+
+## Verified on the Pixel_9 emulator (real local Ollama + Docker MySQL)
+
+| Check | Result |
+|-------|--------|
+| Sign in, open Assistant, ask a wellness question | **Passed** — real reply shown (e.g. a pre-run eating guide) |
+| Loading state while waiting | **Passed** — "Thinking…" spinner, Send disabled |
+| Question + reply + correct user id in MySQL | **Passed** — rows in `chat_interactions`, all `user_id = 1`, model `qwen3:4b` |
+| Stop Ollama, send a question | **Passed** — app shows the retry message; API returns 503 `retryable:true`; no row saved |
+| Restart Ollama, retry | **Passed** — tapping Send returned a real reply and saved the row |
+| Sign-in / logout recheck | **Passed** — logout returns to login; sign-in returns to History |
+| Run CRUD regression | **Passed** — created a run (4.20 km / 25 min) from the app |
+| Sleep CRUD regression | **Passed** — created a sleep (465 min), then deleted it with confirmation |
+| Existing data preserved | **Passed** — the Milestone 2 run/sleep rows remained throughout |
+
+### Observed response times on this Mac (Apple Silicon, qwen3:4b)
+Measured through `POST /chat` at steady state (nothing else heavy running):
+- **Cold first response** (model just loaded): **~14 s**
+- **Warm follow-ups**: **~17–21 s** (varies with reply length)
+
+Earlier readings during the emulator boot + Gradle build were much slower
+(60–80 s) because the machine was under load; the numbers above are
+representative of steady state. The client and backend timeouts (130s / 120s) are
+set well above these so normal replies never time out.
+
+## Blocked / not run
+- Nothing in the Milestone 3 checklist was blocked; every step above ran on the
+  emulator against a real local Ollama and the Docker MySQL on port 3307.
+- The **local (non-Docker) MySQL** path remains unverified from earlier
+  milestones (socket-only, password unknown); verification continues to use the
+  Docker fallback.

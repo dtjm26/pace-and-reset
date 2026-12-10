@@ -27,5 +27,9 @@
             android:name=".ui.HistoryActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.AssistantActivity"
+            android:exported="false" />
+
     </application>
 </manifest>

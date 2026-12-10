@@ -5,11 +5,21 @@ A running and sleep tracker.
 - **Milestone 1**: Sign in → Save Run → MySQL → History.
 - **Milestone 2**: full CRUD for runs and sleep, All/Runs/Sleep filters, delete
   confirmation, and per-user record ownership.
+- **Milestone 3**: an Assistant chatbot backed by a local Ollama model
+  (`qwen3:4b`), with each exchange saved per user. No cloud API or key.
 
 - `api/` — ASP.NET Core Web API (.NET 10, controllers, Dapper, MySqlConnector)
 - `android/` — native Android app (Kotlin, XML + ViewBinding, Retrofit, RecyclerView)
-- `database/` — MySQL schema, migration, Docker fallback
+- `database/` — MySQL schema, migrations, Docker fallback
 - `docs/` — architecture, team guide, presentation
+
+## Milestone 3 needs local Ollama
+```bash
+ollama pull qwen3:4b
+ollama serve        # or launch the Ollama app
+```
+The API's Ollama settings live under the `Ollama` section of
+`api/appsettings.json` (base URL, model, timeout).
 
 ## Start here
 1. `docs/ARCHITECTURE.md` — the plan and what each milestone covers.

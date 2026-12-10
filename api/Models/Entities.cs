@@ -34,3 +34,14 @@ public sealed class Activity
     public int DurationMin { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+// One row per successful Assistant exchange, owned by a user.
+public sealed class ChatInteraction
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public string Question { get; set; } = "";
+    public string Reply { get; set; } = "";
+    public string Model { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}

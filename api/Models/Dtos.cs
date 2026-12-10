@@ -35,3 +35,14 @@ public sealed record ActivityDto(
     decimal? DistanceKm,
     int DurationMin,
     DateTime CreatedAt);
+
+// ---- Chat / Assistant (Milestone 3) ----
+// The user's question is sent to a local Ollama model. The user's stored
+// wellness records are NOT attached automatically.
+
+public sealed record ChatRequest(
+    [Required(ErrorMessage = "A question is required.")]
+    [StringLength(2000, MinimumLength = 1, ErrorMessage = "A question must be 1 to 2000 characters.")]
+    string Question);
+
+public sealed record ChatResponse(string Reply, string Model);

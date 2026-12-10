@@ -11,6 +11,7 @@
     <!-- History -->
     <string name="history_title">Your activities</string>
     <string name="sign_out">Sign out</string>
+    <string name="assistant">Assistant</string>
     <string name="no_activities_yet">Nothing logged yet. Tap + to add a run or sleep.</string>
     <string name="load_activities_failed">Could not load your activities.</string>
     <string name="save_activity_failed">Could not save.</string>
@@ -54,4 +55,14 @@
     <string name="run_duration_fmt">%1$d min</string>
     <string name="run_pace_fmt">%1$s /km</string>
     <string name="sleep_duration_fmt">%1$dh %2$02dm</string>
+
+    <!-- Assistant -->
+    <string name="assistant_title">Assistant</string>
+    <string name="assistant_intro">Ask about running, sleep, or general wellness. Replies come from a local model and are general guidance, not medical advice.</string>
+    <string name="assistant_hint">Ask a question…</string>
+    <string name="send">Send</string>
+    <string name="assistant_thinking">Thinking… this can take a moment.</string>
+    <string name="assistant_empty_question">Please type a question first.</string>
+    <string name="assistant_retry">The assistant is unavailable right now. Tap Send to try again.</string>
+    <string name="assistant_reply_label">Reply</string>
 </resources>

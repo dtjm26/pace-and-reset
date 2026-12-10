@@ -45,3 +45,15 @@ data class ActivityDto(
     val isRun: Boolean get() = type == "run"
     val isSleep: Boolean get() = type == "sleep"
 }
+
+/** Assistant chat (Milestone 3). */
+@JsonClass(generateAdapter = true)
+data class ChatRequest(
+    val question: String
+)
+
+@JsonClass(generateAdapter = true)
+data class ChatResponse(
+    val reply: String,
+    val model: String
+)

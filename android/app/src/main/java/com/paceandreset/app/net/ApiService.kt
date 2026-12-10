@@ -48,4 +48,11 @@ interface ApiService {
         @Header("Authorization") bearer: String,
         @Path("id") id: Long
     ): Response<Unit>
+
+    // Assistant: send a wellness question, get a reply from the local model.
+    @POST("chat")
+    suspend fun chat(
+        @Header("Authorization") bearer: String,
+        @Body body: ChatRequest
+    ): Response<ChatResponse>
 }

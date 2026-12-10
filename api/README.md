@@ -55,6 +55,7 @@ Registration is out of scope; the seeder creates both users on startup.
 | POST   | `/activities`       | bearer | `{type,date,distanceKm?,durationMin}` → 201 |
 | PUT    | `/activities/{id}`  | bearer | full update → 200, or 404 if not the caller's |
 | DELETE | `/activities/{id}`  | bearer | 204, or 404 if not the caller's |
+| POST   | `/chat`             | bearer | `{question}` → `{reply,model}`; 503 `{retryable:true}` if the model is unavailable |
 
 `type` is `"run"` or `"sleep"`. Runs require a positive `distanceKm`; sleep must
 omit it (both enforced with a 400 on violation). Every read/update/delete is
@@ -63,6 +64,20 @@ user's record returns 404.
 
 Auth header: `Authorization: Bearer <token>`. Tokens are opaque 64-hex-char
 server-side sessions with a 7-day expiry, revocable via logout (not JWT).
+
+### Assistant / chat (Milestone 3)
+`POST /chat` sends the question to a local Ollama model and, on success, saves
+the exchange to `chat_interactions` under the caller. The user's stored wellness
+records are **not** attached to the prompt. Ollama settings are backend-configurable
+under the `Ollama` section of `appsettings.json` (override with env vars):
+
+```json
+"Ollama": { "BaseUrl": "http://localhost:11434", "Model": "qwen3:4b", "TimeoutSeconds": 120 }
+```
+
+A failed model call (server down, timeout, bad response) returns
+`503 { "error": "...", "retryable": true }` and saves nothing. Requires a local
+Ollama server with the configured model pulled (`ollama pull qwen3:4b`).
 
 ## Quick manual check (curl)
 
@@ -80,15 +95,22 @@ curl -s -X POST $B/activities -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"type":"sleep","date":"2025-12-11","durationMin":420}'
 curl -s "$B/activities?type=sleep" -H "Authorization: Bearer $TOKEN"
+# ask the assistant (needs local Ollama running)
+curl -s -X POST $B/chat -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Any tips for better sleep before a morning run?"}'
 ```
 
 ## Layout
 ```
 api/
-  Program.cs                 service registration, startup seeding (2 demo users)
-  Controllers/               HealthController, AuthController, ActivitiesController
+  Program.cs                 service registration, startup seeding (2 demo users),
+                             Ollama options + typed HttpClient for ChatService
+  Controllers/               HealthController, AuthController, ActivitiesController,
+                             ChatController
   Services/                  AuthService, ActivityService, PasswordHashing,
-                             SessionAuthFilter (RequireSession), DemoSeeder
+                             SessionAuthFilter (RequireSession), DemoSeeder,
+                             ChatService, OllamaOptions
   Data/Db.cs                 opens MySQL connections from the connection string
-  Models/                    Entities (Activity row) and Dtos (request/response)
+  Models/                    Entities (Activity, ChatInteraction) and Dtos
 ```

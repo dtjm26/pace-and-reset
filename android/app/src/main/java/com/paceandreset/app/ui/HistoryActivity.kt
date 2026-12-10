@@ -52,9 +52,13 @@ class HistoryActivity : AppCompatActivity() {
         binding.activityList.adapter = adapter
 
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_sign_out) {
-                signOut(); true
-            } else false
+            when (item.itemId) {
+                R.id.action_assistant -> {
+                    startActivity(Intent(this, AssistantActivity::class.java)); true
+                }
+                R.id.action_sign_out -> { signOut(); true }
+                else -> false
+            }
         }
 
         binding.filterGroup.setOnCheckedStateChangeListener { _, checkedIds ->

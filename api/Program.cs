@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
 using PaceAndReset.Api.Data;
 using PaceAndReset.Api.Services;
 
@@ -21,6 +22,19 @@ builder.Services.AddSingleton<PasswordHashing>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<DemoSeeder>();
+
+// Ollama config (base URL, model, timeout) is backend-configurable.
+builder.Services.Configure<OllamaOptions>(
+    builder.Configuration.GetSection(OllamaOptions.SectionName));
+
+// ChatService talks to Ollama over a typed HttpClient whose base address and
+// timeout come from the bound OllamaOptions.
+builder.Services.AddHttpClient<ChatService>((sp, http) =>
+{
+    var opts = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+    http.BaseAddress = new Uri(opts.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+});
 
 var app = builder.Build();
 
