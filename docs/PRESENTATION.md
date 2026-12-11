@@ -1,6 +1,6 @@
 ---
 marp: true
-title: Pace & Reset — Milestones 1–4
+title: Pace & Reset — Milestones 1–5
 paginate: true
 ---
 
@@ -283,9 +283,46 @@ the verified `ca-baseline-m3` tag.
 
 ---
 
+---
+
+# Milestone 5
+### JWT authentication
+
+Login now issues a **signed, short-lived JWT**; the sign-in screen, password
+check, and demo users are unchanged.
+
+---
+
+## How the JWT is secured
+
+- ASP.NET Core **JWT bearer** validates signature, issuer, audience, expiry.
+- Each JWT carries a `sid` claim tied to a server-side **session row**.
+- **Logout revokes that session**, so the same JWT is rejected immediately —
+  even before it expires.
+- User identity resolved from the validated token; account isolation preserved
+  for activities, goals, and chat.
+- Signing key lives in user-secrets / env var, never in Git.
+- Android keeps `Authorization: Bearer`; a missing/expired/rejected token (incl.
+  an old opaque token) clears the local session and returns to Sign in.
+
+---
+
+## Verified (Pixel_9 + Docker MySQL + Ollama)
+
+- Valid JWT → 200; missing / modified / expired / revoked → **401**
+- Old opaque token from the previous build → 401 → app returns to Sign in
+- Logout → same JWT rejected immediately
+- Account isolation holds (user2 cannot reach user1's data)
+- Run + Sleep CRUD regression and one real Ollama reply stored under the user
+- Android: sign in, History, Assistant, sign out, reopen; session persists
+  while valid
+- API build, Android build, Android lint all pass
+
+---
+
 ## Roadmap (later milestones)
 
-- JWT as an optional auth mode
+- Refresh tokens
 - The optional sleep agent
 - CI
 - Cloud deployment
@@ -298,4 +335,5 @@ In-app user registration also remains out of scope.
 # Thank you
 
 Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, the
-two demo accounts, and the Ollama setup. Baseline tag: `ca-baseline-m3`.
+two demo accounts, the Ollama setup, and the local JWT config. Tags:
+`ca-baseline-m3`, `ca-demo-m4`.

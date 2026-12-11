@@ -23,13 +23,14 @@ public sealed class AuthController : ControllerBase
         return Ok(result);
     }
 
-    // POST /auth/logout  (bearer) -> 204; revokes the current session.
+    // POST /auth/logout  (bearer JWT) -> 204; revokes the session behind the JWT
+    // so the same token is rejected on the next request.
     [HttpPost("logout")]
     [RequireSession]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
-        var token = (string)HttpContext.Items[RequireSessionAttribute.TokenItemKey]!;
-        await _auth.LogoutAsync(token, ct);
+        var sessionId = (string)HttpContext.Items[RequireSessionAttribute.SessionIdItemKey]!;
+        await _auth.LogoutAsync(sessionId, ct);
         return NoContent();
     }
 }

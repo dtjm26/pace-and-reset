@@ -516,3 +516,83 @@ Through the Assistant tab: a cold-ish first reply ~31 s; earlier warm API calls
 
 ## Out of scope (unchanged)
 JWT, the sleep agent, CI, and cloud deployment remain for later milestones.
+
+---
+
+# Milestone 5 — JWT authentication
+
+Sign-in now issues a **signed, short-lived JWT** instead of returning the opaque
+session token to the client. The password check, demo users, and sign-in screen
+are unchanged. The existing revocable `sessions` table is reused as the
+revocation anchor, so logout still invalidates a token immediately.
+
+## How it works
+
+- `api/Services/AuthService.cs` — `LoginAsync` verifies the password (unchanged),
+  inserts a `sessions` row (the revocation anchor), then returns a JWT whose
+  claims are `sub` = user id, `sid` = that session row's token, plus `iss`,
+  `aud`, `exp`. `ResolveActiveSessionUserAsync` checks the `sid` session is still
+  active; `LogoutAsync` revokes it.
+- `api/Program.cs` — adds `AddAuthentication().AddJwtBearer(...)` with
+  `TokenValidationParameters` validating signing key, issuer, audience, and
+  lifetime (30s clock skew); `UseAuthentication()` runs before
+  `UseAuthorization()`. Startup fails fast if `Jwt:SigningKey` is missing.
+- `api/Services/SessionAuthFilter.cs` — `[RequireSession]` now runs after the
+  JwtBearer middleware: it reads the validated `sub`/`sid` claims and confirms
+  the session is still active (revocation check), then stores the user id in
+  `HttpContext.Items`. Controllers are unchanged.
+- `api/Services/JwtOptions.cs` — bound from the `Jwt` config section.
+- Android: **no code change needed**. The app already sends
+  `Authorization: Bearer <token>` and treats the token as opaque
+  (`net/ApiClient.kt`, `data/SessionStore.kt`). On any 401 it calls
+  `AccountActions.handleExpiredSession` (clears the local token, returns to Sign
+  in) — see `ui/HistoryFragment.kt`, `ui/OverviewFragment.kt`,
+  `ui/AssistantFragment.kt`.
+
+## Local JWT configuration
+Set the signing key in user-secrets (or `Jwt__SigningKey` env var); see
+`api/README.md`. Issuer/audience/expiry are non-secret in `appsettings.json`.
+The signing key is never committed.
+
+## Login → logout request flow
+```
+POST /auth/login {email,password}
+  -> verify password (PasswordHasher)                     [unchanged]
+  -> INSERT sessions(token=sid, user_id, expires_at)      [revocation anchor]
+  -> sign JWT { sub=userId, sid, iss, aud, exp }          [HMAC-SHA256]
+  -> 200 { token=<JWT>, expiresAt, user }
+
+GET/POST protected  Authorization: Bearer <JWT>
+  -> JwtBearer middleware validates signature/iss/aud/exp -> else 401
+  -> [RequireSession] checks sid session active + sub matches -> else 401
+  -> controller runs scoped to HttpContext.Items["UserId"]
+
+POST /auth/logout  Authorization: Bearer <JWT>
+  -> UPDATE sessions SET revoked_at = now WHERE token = sid
+  -> 204 ; the same JWT now fails the revocation check -> 401
+```
+
+## Verified results (commit on feature/jwt-auth; Pixel_9 + Docker MySQL 3307 + Ollama)
+
+| Check | Result |
+|-------|--------|
+| Login returns a JWT (3-part `eyJ...`) | **Passed** |
+| Valid JWT on protected routes | **Passed** (200) |
+| Missing token | **Passed** (401) |
+| Modified signature | **Passed** (401) |
+| Old opaque token from the previous build | **Passed** (401; Android cleared token and returned to Sign in) |
+| Expired JWT (0-min expiry past clock skew) | **Passed** (401) |
+| Logout then reuse same JWT | **Passed** (204 then 401 — revoked immediately) |
+| Account isolation (user2 vs user1 records/goal) | **Passed** (404 / empty list) |
+| Run + Sleep CRUD regression | **Passed** (create/validate/update/delete) |
+| Real Ollama reply stored under correct user | **Passed** (~13s, saved under user 1) |
+| Android: sign in, History, Assistant, sign out, reopen | **Passed** |
+| Android: session persists while valid (force-stop + reopen) | **Passed** (straight to Overview) |
+| Android: returns to Sign in after logout/reopen | **Passed** |
+| API build, Android build, Android lint | **Passed** |
+
+Response times (qwen3:4b, warm): first/API chat ~13s, on-device ~20s.
+
+## Out of scope (unchanged)
+Refresh tokens, the sleep agent, CI, and cloud deployment are not part of this
+milestone.
