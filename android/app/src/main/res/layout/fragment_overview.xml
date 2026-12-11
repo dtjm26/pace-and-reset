@@ -54,30 +54,26 @@
 
             <!-- Distance this week -->
             <androidx.cardview.widget.CardView
+                style="@style/Widget.PaceAndReset.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                app:cardBackgroundColor="@color/card_mint"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp">
+                app:cardBackgroundColor="@color/card_mint">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="16dp">
                     <TextView
+                        style="@style/Widget.PaceAndReset.StatLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/stat_distance"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:text="@string/stat_distance" />
                     <TextView
                         android:id="@+id/distanceValue"
+                        style="@style/Widget.PaceAndReset.StatValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/brand_primary_dark"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
                         tools:text="14.20 km"
                         xmlns:tools="http://schemas.android.com/tools" />
                 </LinearLayout>
@@ -91,55 +87,49 @@
                 android:layout_marginTop="8dp">
 
                 <androidx.cardview.widget.CardView
+                    style="@style/Widget.PaceAndReset.Card"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    app:cardBackgroundColor="@color/card_mint"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp">
+                    app:cardBackgroundColor="@color/card_mint">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:padding="16dp">
                         <TextView
+                            style="@style/Widget.PaceAndReset.StatLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/stat_run_count"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
+                            android:text="@string/stat_run_count" />
                         <TextView
                             android:id="@+id/runCountValue"
+                            style="@style/Widget.PaceAndReset.StatValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/brand_primary_dark"
-                            android:textSize="26sp"
-                            android:textStyle="bold"
                             tools:text="3"
                             xmlns:tools="http://schemas.android.com/tools" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
                 <androidx.cardview.widget.CardView
+                    style="@style/Widget.PaceAndReset.Card"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="4dp"
-                    app:cardBackgroundColor="@color/lavender_light"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp">
+                    app:cardBackgroundColor="@color/lavender_light">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:padding="16dp">
                         <TextView
+                            style="@style/Widget.PaceAndReset.StatLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/stat_avg_sleep"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
+                            android:text="@string/stat_avg_sleep" />
                         <TextView
                             android:id="@+id/avgSleepValue"
                             android:layout_width="wrap_content"
@@ -167,11 +157,10 @@
                     android:orientation="vertical"
                     android:padding="16dp">
                     <TextView
+                        style="@style/Widget.PaceAndReset.StatLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/stat_latest"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:text="@string/stat_latest" />
                     <TextView
                         android:id="@+id/latestValue"
                         android:layout_width="wrap_content"
@@ -198,11 +187,10 @@
                     android:orientation="vertical"
                     android:padding="16dp">
                     <TextView
+                        style="@style/Widget.PaceAndReset.StatLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/stat_goal"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:text="@string/stat_goal" />
                     <TextView
                         android:id="@+id/goalValue"
                         android:layout_width="wrap_content"

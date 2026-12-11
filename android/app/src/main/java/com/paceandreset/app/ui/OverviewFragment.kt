@@ -54,12 +54,7 @@ class OverviewFragment : Fragment() {
 
         // Log activity -> switch to History tab and open the add flow there.
         binding.logActivityButton.setOnClickListener {
-            (activity as? MainActivity)?.let { host ->
-                host.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
-                    .selectedItemId = R.id.tab_history
-                host.supportFragmentManager.fragments
-                    .filterIsInstance<HistoryFragment>().firstOrNull()?.openAddFlow()
-            }
+            (activity as? MainActivity)?.openLogActivity()
         }
 
         binding.editGoalButton.setOnClickListener { showGoalDialog() }

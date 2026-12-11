@@ -68,6 +68,12 @@ class MainActivity : AppCompatActivity() {
     /** Called by HistoryFragment after a create/edit/delete so Overview is fresh. */
     fun refreshOverview() = overview.reload()
 
+    /** Lets Overview's "Log activity" button jump to the History tab + add flow. */
+    fun openLogActivity() {
+        binding.bottomNav.selectedItemId = R.id.tab_history
+        history.openAddFlow()
+    }
+
     private fun goToLogin() {
         startActivity(Intent(this, LoginActivity::class.java))
         finish()
