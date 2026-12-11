@@ -65,4 +65,41 @@
     <string name="assistant_empty_question">Please type a question first.</string>
     <string name="assistant_retry">The assistant is unavailable right now. Tap Send to try again.</string>
     <string name="assistant_reply_label">Reply</string>
+
+    <!-- Bottom navigation (Milestone 4) -->
+    <string name="tab_overview">Overview</string>
+    <string name="tab_history">History</string>
+    <string name="tab_assistant">Assistant</string>
+
+    <!-- Overview -->
+    <string name="overview_title">Overview</string>
+    <string name="account">Account</string>
+    <string name="log_activity">Log activity</string>
+    <string name="this_week">This week (Mon–Sun)</string>
+    <string name="stat_distance">Distance this week</string>
+    <string name="stat_run_count">Runs this week</string>
+    <string name="stat_avg_sleep">Average sleep this week</string>
+    <string name="stat_latest">Latest entry</string>
+    <string name="stat_goal">Current goal</string>
+    <string name="distance_value_fmt">%1$.2f km</string>
+    <string name="run_count_fmt">%1$d</string>
+    <string name="no_sleep_logged">No sleep logged</string>
+    <string name="no_entries">No entries yet</string>
+    <string name="latest_run_fmt">Run · %1$.2f km · %2$s</string>
+    <string name="latest_sleep_fmt">Sleep · %1$dh %2$02dm · %3$s</string>
+    <string name="overview_load_failed">Could not load your overview.</string>
+
+    <!-- Goal picker -->
+    <string name="goal_title">Running goal</string>
+    <string name="goal_general">General running</string>
+    <string name="goal_5k">5 km</string>
+    <string name="goal_10k">10 km</string>
+    <string name="goal_half">Half marathon</string>
+    <string name="goal_full">Full marathon</string>
+    <string name="goal_race_date_hint">Race date (YYYY-MM-DD, optional)</string>
+    <string name="goal_clear_date">Clear date</string>
+    <string name="goal_saved">Goal saved</string>
+    <string name="goal_save_failed">Could not save the goal.</string>
+    <string name="goal_no_race_date">No race date set</string>
+    <string name="goal_race_date_fmt">Race date: %1$s</string>
 </resources>

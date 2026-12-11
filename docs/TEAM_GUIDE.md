@@ -1,4 +1,4 @@
-# Pace & Reset — Team Guide (Milestones 1–3)
+# Pace & Reset — Team Guide (Milestones 1–4)
 
 This guide gets a teammate from a clean checkout to the verified flows.
 Everything here was run on macOS (Apple Silicon) and reflects what actually
@@ -9,6 +9,11 @@ worked, including the detours.
   delete confirmation, and per-user ownership (see the Milestone 2 section).
 - **Milestone 3**: an Assistant chatbot backed by a local Ollama model, with
   each exchange saved per user (see the Milestone 3 section).
+- **Milestone 4**: Graphite Mint UI with three bottom tabs (Overview, History,
+  Assistant), weekly Overview stats, a prominent Log activity button, and a
+  per-user running goal (see the Milestone 4 section).
+
+The verified baseline before Milestone 4 is the Git tag `ca-baseline-m3`.
 
 ## What Milestone 1 contains
 - A seeded demo account (no registration yet).
@@ -422,3 +427,92 @@ set well above these so normal replies never time out.
 - The **local (non-Docker) MySQL** path remains unverified from earlier
   milestones (socket-only, password unknown); verification continues to use the
   Docker fallback.
+
+---
+
+# Milestone 4 — Graphite Mint UI + running goals
+
+Three persistent bottom tabs, a records-driven Overview, and a per-user running
+goal. Sign-in, logout, `/activities` CRUD, and `/chat` are unchanged and still
+work through the new navigation.
+
+## What changed
+
+### Database — per-user goal on `users`
+`database/05_milestone4_goals.sql` adds two columns to `users`:
+`goal_type VARCHAR(20) NOT NULL DEFAULT 'general'` and `race_date DATE NULL`.
+Adding columns leaves `activities` and `chat_interactions` untouched, so all
+records are preserved. Each column is added only if missing, so the script is
+safe on the existing Docker volume and on a fresh database. Apply on the running
+container with:
+```bash
+docker exec -i pace_and_reset_mysql mysql -uroot -p<root_pw> pace_and_reset \
+  < database/05_milestone4_goals.sql
+```
+Fresh Docker installs run it automatically (mounted as `05_...`).
+
+### API — `GET /goal` and `PUT /goal`
+- `api/Controllers/GoalController.cs` — `[RequireSession]`, scoped to
+  `CurrentUserId`. `GET` returns `{goalType, raceDate?}`; `PUT` validates
+  `goalType ∈ {general,5k,10k,half,full}` (400 otherwise) and `raceDate:null`
+  clears the date.
+- `api/Services/GoalService.cs` — reads/writes `goal_type` / `race_date` on the
+  user's row. Updating the goal only touches those columns, never activities.
+- `api/Models/Dtos.cs` — `GoalDto`, `UpdateGoalRequest`.
+
+### Android — single-Activity tabs
+- `ui/MainActivity.kt` — hosts three fragments in a `BottomNavigationView`
+  (`res/layout/activity_main.xml`, `res/menu/bottom_nav_menu.xml`). Fragments are
+  kept (show/hide) so tab state is preserved. `refreshOverview()` lets History
+  tell Overview to reload after a change.
+- `ui/OverviewFragment.kt` + `res/layout/fragment_overview.xml` — computes
+  this-week stats (Mon–Sun) from the user's records: distance this week, runs
+  this week, average sleep this week (over logged sleep entries only; shows
+  "No sleep logged" when none), latest entry (all-time), and current goal.
+  Reloads in `onResume()` and after create/edit/delete. Hosts the prominent
+  **Log activity** button (opens the History add flow) and the goal picker
+  (`res/layout/dialog_goal.xml`).
+- `ui/HistoryFragment.kt` + `res/layout/fragment_history.xml` — the Milestone 2
+  History (filters, edit, delete confirmation), ported from the old activity;
+  calls `refreshOverview()` after a successful create/edit/delete.
+- `ui/AssistantFragment.kt` + `res/layout/fragment_assistant.xml` — the
+  Milestone 3 Assistant, now a tab reached directly from the bottom bar.
+- `ui/AccountActions.kt` — shared Sign out + expired-session handling; Sign out
+  lives in each tab's account (overflow) menu (`res/menu/account_menu.xml`).
+- The old `HistoryActivity`/`AssistantActivity` were removed; `LoginActivity`
+  now routes to `MainActivity`.
+
+### Graphite Mint styling
+- `res/values/colors.xml` — mint primary (`#2E6E4E`), lavender for sleep
+  (`#7C6CB0` / `#EDE9F6`), graphite ink (`#2B2B2F`), mint stat surfaces.
+- Sign-in has subtle mint "track lines" (`res/drawable/bg_track_lines.xml`).
+- Simple XML layouts, no charts.
+
+## Verified on the emulator (real MySQL + Ollama)
+
+Screenshots captured during the run (redacted of any credentials):
+`m4_overview.png`, `m4_logactivity.png`, `m4_overview_refreshed.png`,
+`m4_goal_saved.png`, `m4_user2.png`, `m4_history_tab.png`,
+`m4_assistant_reply.png` (under `/tmp` on the build machine).
+
+| Check | Result |
+|-------|--------|
+| Three bottom tabs; Assistant directly reachable; Sign out in account menu | **Passed** |
+| Overview stats from records (distance/runs/avg sleep this week, latest, goal) | **Passed** — matched the DB exactly |
+| "This week" window labelled Mon–Sun; record outside the week excluded | **Passed** — 2025-12-09 run excluded |
+| Average sleep over logged entries only; "No sleep logged" when none | **Passed** — user2 showed "No sleep logged" |
+| Log activity opens the Run/Sleep add flow | **Passed** — switches to History and opens Add |
+| Overview refreshes after create / delete | **Passed** — 12.70→15.70 km on create, back to 12.70 on delete |
+| Goal picker: all five goals, optional race date, save/clear | **Passed** |
+| Goal persists after relaunch | **Passed** — 10 km + 2027-05-01 survived force-stop |
+| Goal isolated between accounts | **Passed** — user2 still "general" while user1 was 10 km |
+| Changing goal preserves records | **Passed** — user1 activity count unchanged |
+| Sign in / logout / History / Assistant via new nav | **Passed** |
+| Graphite Mint review (clipping, status bar, keyboard) | **Passed** — no clipped text or status-bar overlap; goal dialog Save reachable with keyboard up |
+
+### Observed response times (qwen3:4b, emulator booted, builds done)
+Through the Assistant tab: a cold-ish first reply ~31 s; earlier warm API calls
+~14 s. These match the Milestone 3 range and vary with reply length.
+
+## Out of scope (unchanged)
+JWT, the sleep agent, CI, and cloud deployment remain for later milestones.

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Graphite Mint sign-in backdrop: a soft surface with subtle running-track
+     lines near the bottom. Kept very light so it never competes with the form. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+        </shape>
+    </item>
+    <!-- three faint mint track lines -->
+    <item android:gravity="bottom" android:bottom="96dp">
+        <shape android:shape="rectangle">
+            <size android:height="2dp" />
+            <solid android:color="@color/card_mint" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:bottom="72dp">
+        <shape android:shape="rectangle">
+            <size android:height="2dp" />
+            <solid android:color="@color/card_mint" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:bottom="48dp">
+        <shape android:shape="rectangle">
+            <size android:height="2dp" />
+            <solid android:color="@color/card_mint" />
+        </shape>
+    </item>
+</layer-list>

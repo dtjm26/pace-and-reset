@@ -1,0 +1,81 @@
+package com.paceandreset.app.ui
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import com.paceandreset.app.R
+import com.paceandreset.app.data.SessionStore
+import com.paceandreset.app.databinding.ActivityMainBinding
+
+/**
+ * Single host for the three persistent bottom tabs: Overview, History, and
+ * Assistant. Each tab is a fragment that reuses the existing screen logic.
+ * Switching tabs keeps each fragment instance so state (filters, typed question)
+ * is preserved. Overview refreshes itself in onResume so it reflects record
+ * changes made on the History tab.
+ */
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var session: SessionStore
+
+    private val overview by lazy { OverviewFragment() }
+    private val history by lazy { HistoryFragment() }
+    private val assistant by lazy { AssistantFragment() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        session = SessionStore(this)
+
+        if (!session.isSignedIn()) {
+            goToLogin()
+            return
+        }
+
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        if (savedInstanceState == null) {
+            // Add all three once; show Overview first.
+            supportFragmentManager.beginTransaction()
+                .add(R.id.fragmentContainer, assistant, TAG_ASSISTANT).hide(assistant)
+                .add(R.id.fragmentContainer, history, TAG_HISTORY).hide(history)
+                .add(R.id.fragmentContainer, overview, TAG_OVERVIEW)
+                .commit()
+        }
+
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            val target = when (item.itemId) {
+                R.id.tab_overview -> overview
+                R.id.tab_history -> history
+                R.id.tab_assistant -> assistant
+                else -> return@setOnItemSelectedListener false
+            }
+            show(target)
+            true
+        }
+    }
+
+    private fun show(target: Fragment) {
+        val tx = supportFragmentManager.beginTransaction()
+        for (f in listOf(overview, history, assistant)) {
+            if (f === target) tx.show(f) else tx.hide(f)
+        }
+        tx.commit()
+    }
+
+    /** Called by HistoryFragment after a create/edit/delete so Overview is fresh. */
+    fun refreshOverview() = overview.reload()
+
+    private fun goToLogin() {
+        startActivity(Intent(this, LoginActivity::class.java))
+        finish()
+    }
+
+    companion object {
+        private const val TAG_OVERVIEW = "overview"
+        private const val TAG_HISTORY = "history"
+        private const val TAG_ASSISTANT = "assistant"
+    }
+}

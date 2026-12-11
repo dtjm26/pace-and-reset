@@ -1,6 +1,6 @@
 ---
 marp: true
-title: Pace & Reset — Milestones 1–3
+title: Pace & Reset — Milestones 1–4
 paginate: true
 ---
 
@@ -231,13 +231,64 @@ AssistantActivity (Kotlin) --Retrofit POST /chat--> ChatController (C#)
 
 ---
 
+# Milestone 4
+### Graphite Mint UI + running goals
+
+Three persistent tabs, a records-driven Overview, and a per-user goal — built on
+the verified `ca-baseline-m3` tag.
+
+---
+
+## Navigation + Overview
+
+- **Bottom tabs**: Overview · History · Assistant (Assistant directly reachable).
+- Sign out in each tab's account menu.
+- **Overview** from the user's own records (this week, Mon–Sun):
+  - distance this week, runs this week
+  - average sleep this week (logged entries only; "No sleep logged" when none)
+  - latest entry (all-time), current goal
+- Prominent **Log activity** button opens the Run/Sleep add flow.
+- Overview refreshes after create, edit, and delete.
+
+---
+
+## Running goal
+
+- One picker: General running, 5 km, 10 km, Half marathon, Full marathon.
+- Default General running; optional race date (save and clear).
+- Stored per user on the `users` row (`GET/PUT /goal`), scoped by session.
+- Changing the goal preserves all existing records.
+- `05_milestone4_goals.sql` adds the columns; safe on the existing volume and a
+  fresh setup.
+
+---
+
+## Graphite Mint
+
+- Mint for primary actions, lavender for sleep, graphite ink.
+- Subtle track lines on the sign-in screen.
+- Simple XML layouts, no charts this milestone.
+
+---
+
+## Verified on the emulator (real MySQL + Ollama)
+
+- Tabs, Log activity, and Sign out placement — **passed**
+- Overview stats matched the DB; outside-week record excluded — **passed**
+- "No sleep logged" empty state (user2) — **passed**
+- Overview refreshed after create (12.70→15.70 km) and delete (back to 12.70) — **passed**
+- Goal picker + optional race date; persists after relaunch — **passed**
+- Goal isolated by account; records preserved on goal change — **passed**
+- Sign in, logout, History, Assistant via new nav — **passed**
+
+---
+
 ## Roadmap (later milestones)
 
-- Running goals
-- Dashboard redesign
 - JWT as an optional auth mode
 - The optional sleep agent
 - CI
+- Cloud deployment
 
 Local Ollama is used throughout. No cloud deployment or OpenAI key needed.
 In-app user registration also remains out of scope.
@@ -247,4 +298,4 @@ In-app user registration also remains out of scope.
 # Thank you
 
 Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, the
-two demo accounts, and the Ollama setup.
+two demo accounts, and the Ollama setup. Baseline tag: `ca-baseline-m3`.

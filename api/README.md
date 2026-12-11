@@ -56,6 +56,8 @@ Registration is out of scope; the seeder creates both users on startup.
 | PUT    | `/activities/{id}`  | bearer | full update → 200, or 404 if not the caller's |
 | DELETE | `/activities/{id}`  | bearer | 204, or 404 if not the caller's |
 | POST   | `/chat`             | bearer | `{question}` → `{reply,model}`; 503 `{retryable:true}` if the model is unavailable |
+| GET    | `/goal`             | bearer | `{goalType, raceDate?}` for the caller |
+| PUT    | `/goal`             | bearer | `{goalType, raceDate?}` → updated goal; `raceDate:null` clears it; 400 on bad `goalType` |
 
 `type` is `"run"` or `"sleep"`. Runs require a positive `distanceKm`; sleep must
 omit it (both enforced with a 400 on violation). Every read/update/delete is
@@ -107,10 +109,10 @@ api/
   Program.cs                 service registration, startup seeding (2 demo users),
                              Ollama options + typed HttpClient for ChatService
   Controllers/               HealthController, AuthController, ActivitiesController,
-                             ChatController
+                             ChatController, GoalController
   Services/                  AuthService, ActivityService, PasswordHashing,
                              SessionAuthFilter (RequireSession), DemoSeeder,
-                             ChatService, OllamaOptions
+                             ChatService, OllamaOptions, GoalService
   Data/Db.cs                 opens MySQL connections from the connection string
   Models/                    Entities (Activity, ChatInteraction) and Dtos
 ```

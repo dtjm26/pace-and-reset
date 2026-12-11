@@ -7,6 +7,9 @@ A running and sleep tracker.
   confirmation, and per-user record ownership.
 - **Milestone 3**: an Assistant chatbot backed by a local Ollama model
   (`qwen3:4b`), with each exchange saved per user. No cloud API or key.
+- **Milestone 4**: Graphite Mint UI with three bottom tabs (Overview, History,
+  Assistant), a records-driven weekly Overview, a prominent Log activity button,
+  and a per-user running goal. Verified baseline tag: `ca-baseline-m3`.
 
 - `api/` — ASP.NET Core Web API (.NET 10, controllers, Dapper, MySqlConnector)
 - `android/` — native Android app (Kotlin, XML + ViewBinding, Retrofit, RecyclerView)

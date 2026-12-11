@@ -21,6 +21,7 @@ builder.Services.AddSingleton<Db>();
 builder.Services.AddSingleton<PasswordHashing>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityService>();
+builder.Services.AddScoped<GoalService>();
 builder.Services.AddScoped<DemoSeeder>();
 
 // Ollama config (base URL, model, timeout) is backend-configurable.

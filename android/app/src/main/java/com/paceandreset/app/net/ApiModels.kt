@@ -57,3 +57,16 @@ data class ChatResponse(
     val reply: String,
     val model: String
 )
+
+/** Running goal (Milestone 4). goalType: general | 5k | 10k | half | full. */
+@JsonClass(generateAdapter = true)
+data class GoalDto(
+    val goalType: String,
+    val raceDate: String?   // "YYYY-MM-DD" or null
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateGoalRequest(
+    val goalType: String,
+    val raceDate: String?   // null clears the race date
+)

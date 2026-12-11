@@ -46,3 +46,17 @@ public sealed record ChatRequest(
     string Question);
 
 public sealed record ChatResponse(string Reply, string Model);
+
+// ---- Goal (Milestone 4) ----
+// One running goal per user, with an optional race date. goalType is one of
+// general | 5k | 10k | half | full. Changing the goal never touches the user's
+// activity records.
+
+public sealed record GoalDto(string GoalType, DateOnly? RaceDate);
+
+public sealed record UpdateGoalRequest(
+    [Required, RegularExpression("^(general|5k|10k|half|full)$",
+        ErrorMessage = "goalType must be one of: general, 5k, 10k, half, full.")]
+    string GoalType,
+    // Optional. Null clears the race date.
+    DateOnly? RaceDate);

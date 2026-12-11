@@ -55,4 +55,14 @@ interface ApiService {
         @Header("Authorization") bearer: String,
         @Body body: ChatRequest
     ): Response<ChatResponse>
+
+    // Running goal (Milestone 4).
+    @GET("goal")
+    suspend fun getGoal(@Header("Authorization") bearer: String): Response<GoalDto>
+
+    @PUT("goal")
+    suspend fun updateGoal(
+        @Header("Authorization") bearer: String,
+        @Body body: UpdateGoalRequest
+    ): Response<GoalDto>
 }

@@ -14,8 +14,8 @@ import com.paceandreset.app.net.LoginRequest
 import kotlinx.coroutines.launch
 
 /**
- * Sign-in screen. If a token already exists, skips straight to History. On a
- * successful login the token + display name are saved and History opens.
+ * Sign-in screen. If a token already exists, skips straight to the main tabs. On
+ * a successful login the token + display name are saved and the main screen opens.
  */
 class LoginActivity : AppCompatActivity() {
 
@@ -26,9 +26,9 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         session = SessionStore(this)
 
-        // Already signed in from a previous run -> go to History.
+        // Already signed in from a previous run -> go to the main tabs.
         if (session.isSignedIn()) {
-            goToHistory()
+            goToMain()
             return
         }
 
@@ -55,7 +55,7 @@ class LoginActivity : AppCompatActivity() {
                 if (response.isSuccessful && body != null) {
                     session.token = body.token
                     session.displayName = body.user.displayName
-                    goToHistory()
+                    goToMain()
                 } else {
                     Toast.makeText(this@LoginActivity, R.string.login_failed, Toast.LENGTH_LONG).show()
                 }
@@ -76,8 +76,8 @@ class LoginActivity : AppCompatActivity() {
         binding.signInButton.isEnabled = !loading
     }
 
-    private fun goToHistory() {
-        startActivity(Intent(this, HistoryActivity::class.java))
+    private fun goToMain() {
+        startActivity(Intent(this, MainActivity::class.java))
         finish()
     }
 }

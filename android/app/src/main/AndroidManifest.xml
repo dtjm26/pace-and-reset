@@ -24,11 +24,7 @@
         </activity>
 
         <activity
-            android:name=".ui.HistoryActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.AssistantActivity"
+            android:name=".ui.MainActivity"
             android:exported="false" />
 
     </application>

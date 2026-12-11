@@ -19,7 +19,7 @@
             android:background="@color/brand_primary"
             app:title="@string/history_title"
             app:titleTextColor="@color/white"
-            app:menu="@menu/history_menu" />
+            app:menu="@menu/account_menu" />
 
         <!-- All / Runs / Sleep filters -->
         <com.google.android.material.chip.ChipGroup
