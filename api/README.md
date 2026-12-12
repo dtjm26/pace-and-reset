@@ -26,6 +26,30 @@ export ConnectionStrings__MySql="Server=127.0.0.1;Port=3306;Database=pace_and_re
 For the **Docker fallback** DB the port is `3307` and the user is `pace_app`
 (see `../database/docker-compose.yml`).
 
+## Configure the JWT signing key (keep it out of Git) — Milestone 5
+
+Login issues a signed, short-lived JWT. The signing key must come from
+user-secrets or an environment variable; never commit it. Issuer/audience/expiry
+are non-secret and live in `appsettings.json` (`Jwt` section).
+
+```bash
+cd api
+# generate a strong local-dev key and store it in user-secrets
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)"
+```
+
+Or an environment variable (note the double underscore):
+
+```bash
+export Jwt__SigningKey="<a long random secret>"
+# optional overrides:
+export Jwt__Issuer="pace-and-reset"
+export Jwt__Audience="pace-and-reset-app"
+export Jwt__ExpiryMinutes="60"
+```
+
+The API refuses to start if `Jwt:SigningKey` is unset.
+
 ## Run
 
 ```bash
@@ -48,8 +72,8 @@ Registration is out of scope; the seeder creates both users on startup.
 | Method | Route               | Auth   | Notes |
 |--------|---------------------|--------|-------|
 | GET    | `/health`           | none   | liveness |
-| POST   | `/auth/login`       | none   | `{email,password}` → `{token,expiresAt,user}` |
-| POST   | `/auth/logout`      | bearer | revokes current session → 204 |
+| POST   | `/auth/login`       | none   | `{email,password}` → `{token,expiresAt,user}`; `token` is a signed JWT (M5) |
+| POST   | `/auth/logout`      | JWT    | revokes the JWT's session → 204; the same JWT is rejected afterwards |
 | GET    | `/activities`       | bearer | caller's activities, newest first. `?type=run` or `?type=sleep` filters |
 | GET    | `/activities/{id}`  | bearer | one activity owned by the caller, or 404 |
 | POST   | `/activities`       | bearer | `{type,date,distanceKm?,durationMin}` → 201 |
@@ -64,8 +88,10 @@ omit it (both enforced with a 400 on violation). Every read/update/delete is
 scoped to the signed-in user via `WHERE ... AND user_id = @userId`, so another
 user's record returns 404.
 
-Auth header: `Authorization: Bearer <token>`. Tokens are opaque 64-hex-char
-server-side sessions with a 7-day expiry, revocable via logout (not JWT).
+Auth header: `Authorization: Bearer <JWT>`. Tokens are **signed JWTs**
+(HMAC-SHA256) validated for signature, issuer, audience, and expiry. Each JWT
+carries a `sid` claim tied to a server-side session row; logout revokes that
+session, so the same JWT is rejected immediately even before it expires.
 
 ### Assistant / chat (Milestone 3)
 `POST /chat` sends the question to a local Ollama model and, on success, saves

@@ -1,6 +1,9 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using PaceAndReset.Api.Data;
 using PaceAndReset.Api.Services;
 
@@ -24,6 +27,32 @@ builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<GoalService>();
 builder.Services.AddScoped<DemoSeeder>();
 
+// JWT config (issuer, audience, signing key, expiry). The signing key must come
+// from user-secrets or an environment variable (Jwt__SigningKey); never commit it.
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+if (string.IsNullOrWhiteSpace(jwtOptions.SigningKey))
+    throw new InvalidOperationException(
+        "Missing Jwt:SigningKey. Set it via user-secrets or the Jwt__SigningKey environment variable. See api/README.md.");
+
+// Validate the token's signature, issuer, audience, and expiry on every request.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+builder.Services.AddAuthorization();
+
 // Ollama config (base URL, model, timeout) is backend-configurable.
 builder.Services.Configure<OllamaOptions>(
     builder.Configuration.GetSection(OllamaOptions.SectionName));
@@ -46,6 +75,7 @@ if (app.Environment.IsDevelopment())
 
 // No HTTPS redirect: the Android emulator talks to the API over plain HTTP at
 // http://10.0.2.2:<port>. HTTPS would require a trusted cert on the emulator.
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

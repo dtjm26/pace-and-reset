@@ -1,6 +1,6 @@
 ---
 marp: true
-title: Pace & Reset — Milestones 1–4
+title: Pace & Reset — Milestones 1–5
 paginate: true
 ---
 
@@ -283,9 +283,101 @@ the verified `ca-baseline-m3` tag.
 
 ---
 
+---
+
+# Milestone 5
+### JWT authentication
+
+Login now issues a **signed, short-lived JWT**; the sign-in screen, password
+check, and demo users are unchanged.
+
+---
+
+## How the JWT is secured
+
+- ASP.NET Core **JWT bearer** validates signature, issuer, audience, expiry.
+- Each JWT carries a `sid` claim tied to a server-side **session row**.
+- **Logout revokes that session**, so the same JWT is rejected immediately —
+  even before it expires.
+- User identity resolved from the validated token; account isolation preserved
+  for activities, goals, and chat.
+- Signing key lives in user-secrets / env var, never in Git.
+- Android keeps `Authorization: Bearer`; a missing/expired/rejected token (incl.
+  an old opaque token) clears the local session and returns to Sign in.
+
+---
+
+## Verified (Pixel_9 + Docker MySQL + Ollama)
+
+- Valid JWT → 200; missing / modified / expired / revoked → **401**
+- Old opaque token from the previous build → 401 → app returns to Sign in
+- Logout → same JWT rejected immediately
+- Account isolation holds (user2 cannot reach user1's data)
+- Run + Sleep CRUD regression and one real Ollama reply stored under the user
+- Android: sign in, History, Assistant, sign out, reopen; session persists
+  while valid
+- API build, Android build, Android lint all pass
+
+---
+
+# Illustrated walkthrough
+### Real Pixel 9 screenshots (commit `f6e575b`)
+
+Full set + redacted backend evidence: **docs/VERIFIED_FEATURES.md**.
+
+---
+
+## Overview — Graphite Mint dashboard
+
+![h:520](screenshots/10_overview_after_change.png)
+
+Weekly distance, run count, average sleep, latest entry, current goal — refreshes
+after every record change.
+
+---
+
+## Logging a Run and Sleep
+
+![h:500](screenshots/07_create_run_editor.png) ![h:500](screenshots/08_create_sleep_editor.png)
+
+Run editor (distance + duration); Sleep editor (duration only, no distance).
+
+---
+
+## History — list and filters
+
+![h:520](screenshots/09_history_all_after_create.png) ![h:520](screenshots/12_history_filter_sleep.png)
+
+All / Runs / Sleep filters; records persist across relaunch.
+
+---
+
+## Assistant — reply, retry, recover
+
+![h:460](screenshots/20_assistant_reply.png) ![h:460](screenshots/21_assistant_retry_unavailable.png) ![h:460](screenshots/22_assistant_retry_success.png)
+
+Real local-Ollama reply · unavailable (question retained) · success after retry.
+
+---
+
+## JWT evidence (compact)
+
+```
+valid JWT    -> 200
+missing      -> 401
+modified     -> 401
+expired      -> 401
+old opaque   -> 401
+logout       -> 204 ; same JWT reused -> 401 (revoked immediately)
+isolation    -> user2 GET/PUT/DELETE of user1 record = 404 ; user2 list = 0
+```
+Captured live on `f6e575b`. Tokens, keys, and credentials redacted.
+
+---
+
 ## Roadmap (later milestones)
 
-- JWT as an optional auth mode
+- Refresh tokens
 - The optional sleep agent
 - CI
 - Cloud deployment
@@ -298,4 +390,5 @@ In-app user registration also remains out of scope.
 # Thank you
 
 Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, the
-two demo accounts, and the Ollama setup. Baseline tag: `ca-baseline-m3`.
+two demo accounts, the Ollama setup, and the local JWT config. Tags:
+`ca-baseline-m3`, `ca-demo-m4`.
