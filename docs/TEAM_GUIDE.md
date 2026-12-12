@@ -1,8 +1,13 @@
-# Pace & Reset — Team Guide (Milestones 1–4)
+# Pace & Reset — Team Guide (Milestones 1–5)
 
 This guide gets a teammate from a clean checkout to the verified flows.
 Everything here was run on macOS (Apple Silicon) and reflects what actually
 worked, including the detours.
+
+> **Illustrated Walkthrough:** see [VERIFIED_FEATURES.md](VERIFIED_FEATURES.md)
+> for annotated Pixel 9 screenshots of every flow (sign in, Overview, Run/Sleep
+> CRUD, History, goals, Assistant) plus redacted JWT, persistence, isolation, and
+> retry evidence captured on commit `f6e575b`.
 
 - **Milestone 1**: Sign in → Save Run → MySQL → History.
 - **Milestone 2**: full CRUD for runs *and* sleep, All/Runs/Sleep filters,

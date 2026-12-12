@@ -320,6 +320,61 @@ check, and demo users are unchanged.
 
 ---
 
+# Illustrated walkthrough
+### Real Pixel 9 screenshots (commit `f6e575b`)
+
+Full set + redacted backend evidence: **docs/VERIFIED_FEATURES.md**.
+
+---
+
+## Overview — Graphite Mint dashboard
+
+![h:520](screenshots/10_overview_after_change.png)
+
+Weekly distance, run count, average sleep, latest entry, current goal — refreshes
+after every record change.
+
+---
+
+## Logging a Run and Sleep
+
+![h:500](screenshots/07_create_run_editor.png) ![h:500](screenshots/08_create_sleep_editor.png)
+
+Run editor (distance + duration); Sleep editor (duration only, no distance).
+
+---
+
+## History — list and filters
+
+![h:520](screenshots/09_history_all_after_create.png) ![h:520](screenshots/12_history_filter_sleep.png)
+
+All / Runs / Sleep filters; records persist across relaunch.
+
+---
+
+## Assistant — reply, retry, recover
+
+![h:460](screenshots/20_assistant_reply.png) ![h:460](screenshots/21_assistant_retry_unavailable.png) ![h:460](screenshots/22_assistant_retry_success.png)
+
+Real local-Ollama reply · unavailable (question retained) · success after retry.
+
+---
+
+## JWT evidence (compact)
+
+```
+valid JWT    -> 200
+missing      -> 401
+modified     -> 401
+expired      -> 401
+old opaque   -> 401
+logout       -> 204 ; same JWT reused -> 401 (revoked immediately)
+isolation    -> user2 GET/PUT/DELETE of user1 record = 404 ; user2 list = 0
+```
+Captured live on `f6e575b`. Tokens, keys, and credentials redacted.
+
+---
+
 ## Roadmap (later milestones)
 
 - Refresh tokens
