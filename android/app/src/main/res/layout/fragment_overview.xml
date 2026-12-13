@@ -2,97 +2,52 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/graphite_bg"
     android:fitsSystemWindows="true">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <!-- Flat top bar: title on the left, account menu on the right. -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fitsSystemWindows="true">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@color/brand_primary"
-            app:title="@string/overview_title"
-            app:titleTextColor="@color/white"
-            app:menu="@menu/account_menu" />
-    </com.google.android.material.appbar.AppBarLayout>
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/graphite_bg"
+        app:title="@string/overview_title"
+        app:titleCentered="false"
+        app:titleTextColor="@color/text_primary"
+        app:menu="@menu/account_menu" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:paddingTop="?attr/actionBarSize"
+        android:clipToPadding="false"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
 
-            <!-- Prominent Log activity button (mint primary action) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/logActivityButton"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="@string/log_activity"
-                android:textSize="16sp"
-                app:backgroundTint="@color/brand_primary"
-                app:icon="@android:drawable/ic_input_add"
-                app:iconTint="@color/white" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/this_week"
-                android:textStyle="bold"
-                android:textColor="@color/graphite"
-                android:textSize="14sp" />
-
-            <!-- Distance this week -->
-            <androidx.cardview.widget.CardView
-                style="@style/Widget.PaceAndReset.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="@color/card_mint">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-                    <TextView
-                        style="@style/Widget.PaceAndReset.StatLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stat_distance" />
-                    <TextView
-                        android:id="@+id/distanceValue"
-                        style="@style/Widget.PaceAndReset.StatValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="14.20 km"
-                        xmlns:tools="http://schemas.android.com/tools" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-
-            <!-- Run count + average sleep (two cards in a row) -->
+            <!-- Top stat row: This week (distance + runs) | Average sleep -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="8dp">
+                android:baselineAligned="false">
 
+                <!-- This week card (mint tinted): distance + run count together -->
                 <androidx.cardview.widget.CardView
                     style="@style/Widget.PaceAndReset.Card"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    app:cardBackgroundColor="@color/card_mint">
+                    android:layout_marginEnd="6dp"
+                    app:cardBackgroundColor="@color/mint_surface">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -102,24 +57,32 @@
                             style="@style/Widget.PaceAndReset.StatLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/stat_run_count" />
+                            android:text="@string/stat_this_week" />
                         <TextView
-                            android:id="@+id/runCountValue"
+                            android:id="@+id/distanceValue"
                             style="@style/Widget.PaceAndReset.StatValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="3"
-                            xmlns:tools="http://schemas.android.com/tools" />
+                            android:layout_marginTop="6dp"
+                            android:textColor="@color/mint"
+                            tools:text="14.20 km" />
+                        <TextView
+                            android:id="@+id/runCountValue"
+                            style="@style/Widget.PaceAndReset.StatLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            tools:text="3 runs" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
+                <!-- Average sleep card (lavender accent) -->
                 <androidx.cardview.widget.CardView
                     style="@style/Widget.PaceAndReset.Card"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    app:cardBackgroundColor="@color/lavender_light">
+                    android:layout_marginStart="6dp"
+                    app:cardBackgroundColor="@color/lavender_surface">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -129,96 +92,195 @@
                             style="@style/Widget.PaceAndReset.StatLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/stat_avg_sleep" />
+                            android:text="@string/stat_avg_sleep_short" />
                         <TextView
                             android:id="@+id/avgSleepValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
                             android:textColor="@color/lavender"
-                            android:textSize="22sp"
+                            android:textSize="28sp"
                             android:textStyle="bold"
-                            tools:text="7h 30m"
-                            xmlns:tools="http://schemas.android.com/tools" />
+                            tools:text="7h 12m" />
+                        <TextView
+                            style="@style/Widget.PaceAndReset.StatLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/per_night" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
             </LinearLayout>
 
-            <!-- Latest entry (all-time) -->
+            <!-- Current goal row (tap to edit) -->
             <androidx.cardview.widget.CardView
+                android:id="@+id/editGoalButton"
+                style="@style/Widget.PaceAndReset.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp">
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:padding="16dp">
-                    <TextView
-                        style="@style/Widget.PaceAndReset.StatLabel"
-                        android:layout_width="wrap_content"
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="12dp"
+                        android:src="@drawable/ic_goal"
+                        app:tint="@color/mint"
+                        android:contentDescription="@string/stat_goal" />
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/stat_latest" />
-                    <TextView
-                        android:id="@+id/latestValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/graphite"
-                        android:textSize="16sp"
-                        tools:text="Run · 6.00 km · 2026-12-11"
-                        xmlns:tools="http://schemas.android.com/tools" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            style="@style/Widget.PaceAndReset.StatLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/your_goal" />
+                        <TextView
+                            android:id="@+id/goalValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            tools:text="Half marathon" />
+                        <TextView
+                            android:id="@+id/goalRaceDate"
+                            style="@style/Widget.PaceAndReset.StatLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            tools:text="No race date set" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/text_secondary"
+                        android:contentDescription="@string/goal_title" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- Current goal + edit -->
-            <androidx.cardview.widget.CardView
+            <!-- Prominent Log activity button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/logActivityButton"
+                style="@style/Widget.PaceAndReset.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp">
+                android:layout_marginTop="12dp"
+                android:text="@string/log_activity"
+                android:textSize="16sp"
+                app:icon="@drawable/ic_add"
+                app:iconGravity="textStart" />
+
+            <!-- This week at a glance -->
+            <TextView
+                style="@style/Widget.PaceAndReset.SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/at_a_glance" />
+
+            <androidx.cardview.widget.CardView
+                style="@style/Widget.PaceAndReset.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="16dp">
-                    <TextView
-                        style="@style/Widget.PaceAndReset.StatLabel"
-                        android:layout_width="wrap_content"
+
+                    <!-- Running line -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/stat_goal" />
-                    <TextView
-                        android:id="@+id/goalValue"
-                        android:layout_width="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="12dp"
+                            android:src="@drawable/ic_run"
+                            app:tint="@color/mint"
+                            android:contentDescription="@string/filter_runs" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/glance_running"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp" />
+                        <TextView
+                            android:id="@+id/glanceRunning"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp"
+                            tools:text="14.20 km · 3 runs" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="@color/divider" />
+
+                    <!-- Sleep line -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/brand_primary_dark"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        tools:text="General running"
-                        xmlns:tools="http://schemas.android.com/tools" />
-                    <TextView
-                        android:id="@+id/goalRaceDate"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp"
-                        tools:text="No race date set"
-                        xmlns:tools="http://schemas.android.com/tools" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/editGoalButton"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/goal_title"
-                        app:strokeColor="@color/brand_primary"
-                        android:textColor="@color/brand_primary" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="12dp"
+                            android:src="@drawable/ic_sleep"
+                            app:tint="@color/lavender"
+                            android:contentDescription="@string/filter_sleep" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/glance_sleep"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp" />
+                        <TextView
+                            android:id="@+id/glanceSleep"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp"
+                            tools:text="7h 12m avg" />
+                    </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
+
+            <!-- Latest entry (actual most-recent record) -->
+            <TextView
+                style="@style/Widget.PaceAndReset.SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/stat_latest" />
+
+            <TextView
+                android:id="@+id/latestValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp"
+                tools:text="Run · 6.00 km · 2026-12-11" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
@@ -228,6 +290,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:indeterminateTint="@color/mint"
         android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

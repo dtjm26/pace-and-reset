@@ -4,21 +4,23 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:background="@color/graphite_bg"
     android:fitsSystemWindows="true">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/brand_primary"
+        android:background="@color/graphite_bg"
         app:title="@string/assistant_title"
-        app:titleTextColor="@color/white"
+        app:titleTextColor="@color/text_primary"
         app:menu="@menu/account_menu" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="16dp"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="12dp"
         android:text="@string/assistant_intro"
         android:textColor="@color/text_secondary"
         android:textSize="13sp" />
@@ -29,16 +31,27 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:clipToPadding="false">
 
-        <TextView
-            android:id="@+id/replyText"
+        <!-- Reply bubble (left-aligned, mint-tinted surface). -->
+        <androidx.cardview.widget.CardView
+            style="@style/Widget.PaceAndReset.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textColor="@color/brand_primary_dark"
-            android:textIsSelectable="true"
-            android:lineSpacingMultiplier="1.15" />
+            android:layout_marginBottom="12dp"
+            app:cardBackgroundColor="@color/mint_surface">
+
+            <TextView
+                android:id="@+id/replyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="16dp"
+                android:textSize="16sp"
+                android:textColor="@color/text_primary"
+                android:textIsSelectable="true"
+                android:lineSpacingMultiplier="1.15" />
+        </androidx.cardview.widget.CardView>
     </ScrollView>
 
     <LinearLayout
@@ -54,7 +67,7 @@
         <ProgressBar
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:indeterminateTint="@color/brand_primary" />
+            android:indeterminateTint="@color/mint" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -70,13 +83,13 @@
         android:orientation="horizontal"
         android:gravity="bottom"
         android:padding="12dp"
-        android:background="@color/surface">
+        android:background="@color/graphite_surface">
 
         <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.PaceAndReset.TextField"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+            android:layout_weight="1">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/questionInput"
@@ -84,14 +97,17 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/assistant_hint"
                 android:inputType="textMultiLine|textCapSentences"
+                android:textColor="@color/text_primary"
                 android:maxLines="4" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sendButton"
+            style="@style/Widget.PaceAndReset.Button.Primary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:layout_gravity="bottom"
             android:text="@string/send" />
     </LinearLayout>
 

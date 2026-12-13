@@ -118,12 +118,18 @@ class OverviewFragment : Fragment() {
         binding.distanceValue.text = getString(R.string.distance_value_fmt, distanceKm)
         binding.runCountValue.text = getString(R.string.run_count_fmt, runsThisWeek.size)
 
+        // "At a glance" running line mirrors the week totals in one row.
+        binding.glanceRunning.text =
+            getString(R.string.glance_running_fmt, distanceKm, runsThisWeek.size)
+
         // Average only over logged sleep entries this week.
         if (sleepThisWeek.isEmpty()) {
             binding.avgSleepValue.text = getString(R.string.no_sleep_logged)
+            binding.glanceSleep.text = getString(R.string.no_sleep_logged)
         } else {
             val avgMin = sleepThisWeek.sumOf { it.durationMin } / sleepThisWeek.size
             binding.avgSleepValue.text = getString(R.string.sleep_duration_fmt, avgMin / 60, avgMin % 60)
+            binding.glanceSleep.text = getString(R.string.glance_sleep_fmt, avgMin / 60, avgMin % 60)
         }
 
         // Latest entry across all time (list is newest-first from the API).

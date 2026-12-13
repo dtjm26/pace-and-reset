@@ -2,9 +2,12 @@
     <string name="app_name">Pace &amp; Reset</string>
 
     <!-- Login -->
+    <string name="app_tagline">Run well. Recover better.</string>
     <string name="sign_in">Sign in</string>
     <string name="email">Email</string>
     <string name="password">Password</string>
+    <string name="email_hint">you@example.com</string>
+    <string name="password_hint">Your password</string>
     <string name="signing_in">Signing in…</string>
     <string name="login_failed">Sign in failed. Check your email and password.</string>
 
@@ -82,7 +85,17 @@
     <string name="stat_latest">Latest entry</string>
     <string name="stat_goal">Current goal</string>
     <string name="distance_value_fmt">%1$.2f km</string>
-    <string name="run_count_fmt">%1$d</string>
+    <string name="run_count_fmt">%1$d runs</string>
+    <!-- Overview redesign (Graphite Mint) -->
+    <string name="stat_this_week">This week</string>
+    <string name="stat_avg_sleep_short">Avg sleep</string>
+    <string name="per_night">per night</string>
+    <string name="your_goal">Your goal</string>
+    <string name="at_a_glance">This week at a glance</string>
+    <string name="glance_running">Running</string>
+    <string name="glance_sleep">Sleep</string>
+    <string name="glance_running_fmt">%1$.2f km · %2$d runs</string>
+    <string name="glance_sleep_fmt">%1$dh %2$02dm avg</string>
     <string name="no_sleep_logged">No sleep logged</string>
     <string name="no_entries">No entries yet</string>
     <string name="latest_run_fmt">Run · %1$.2f km · %2$s</string>
@@ -91,6 +104,7 @@
 
     <!-- Goal picker -->
     <string name="goal_title">Running goal</string>
+    <string name="goal_choose">Choose a goal</string>
     <string name="goal_general">General running</string>
     <string name="goal_5k">5 km</string>
     <string name="goal_10k">10 km</string>
