@@ -3,6 +3,7 @@
 ASP.NET Core Web API (.NET 10, controllers) using Dapper + MySqlConnector.
 
 ## Prerequisites
+
 - .NET 10 SDK (`dotnet --version` → `10.0.x`).
 - A MySQL database `pace_and_reset` (see `../database/`).
 
@@ -62,26 +63,27 @@ Binding to `0.0.0.0` lets the Android emulator reach the API at
 `http://10.0.2.2:5273/`. On startup the API seeds the demo account if missing.
 
 ## Demo accounts (test only)
-- `demo@paceandreset.app` / `Demo1234!`  — "Demo Runner" (owns the sample runs + sleep)
+
+- `demo@paceandreset.app` / `Demo1234!` — "Demo Runner" (owns the sample runs + sleep)
 - `demo2@paceandreset.app` / `Demo5678!` — "Second User" (used for ownership checks)
 
 Registration is out of scope; the seeder creates both users on startup.
 
 ## Endpoints
 
-| Method | Route               | Auth   | Notes |
-|--------|---------------------|--------|-------|
-| GET    | `/health`           | none   | liveness |
-| POST   | `/auth/login`       | none   | `{email,password}` → `{token,expiresAt,user}`; `token` is a signed JWT (M5) |
-| POST   | `/auth/logout`      | JWT    | revokes the JWT's session → 204; the same JWT is rejected afterwards |
-| GET    | `/activities`       | bearer | caller's activities, newest first. `?type=run` or `?type=sleep` filters |
-| GET    | `/activities/{id}`  | bearer | one activity owned by the caller, or 404 |
-| POST   | `/activities`       | bearer | `{type,date,distanceKm?,durationMin}` → 201 |
-| PUT    | `/activities/{id}`  | bearer | full update → 200, or 404 if not the caller's |
-| DELETE | `/activities/{id}`  | bearer | 204, or 404 if not the caller's |
-| POST   | `/chat`             | bearer | `{question}` → `{reply,model}`; 503 `{retryable:true}` if the model is unavailable |
-| GET    | `/goal`             | bearer | `{goalType, raceDate?}` for the caller |
-| PUT    | `/goal`             | bearer | `{goalType, raceDate?}` → updated goal; `raceDate:null` clears it; 400 on bad `goalType` |
+| Method | Route              | Auth   | Notes                                                                                    |
+| ------ | ------------------ | ------ | ---------------------------------------------------------------------------------------- |
+| GET    | `/health`          | none   | liveness                                                                                 |
+| POST   | `/auth/login`      | none   | `{email,password}` → `{token,expiresAt,user}`; `token` is a signed JWT (M5)              |
+| POST   | `/auth/logout`     | JWT    | revokes the JWT's session → 204; the same JWT is rejected afterwards                     |
+| GET    | `/activities`      | bearer | caller's activities, newest first. `?type=run` or `?type=sleep` filters                  |
+| GET    | `/activities/{id}` | bearer | one activity owned by the caller, or 404                                                 |
+| POST   | `/activities`      | bearer | `{type,date,distanceKm?,durationMin}` → 201                                              |
+| PUT    | `/activities/{id}` | bearer | full update → 200, or 404 if not the caller's                                            |
+| DELETE | `/activities/{id}` | bearer | 204, or 404 if not the caller's                                                          |
+| POST   | `/chat`            | bearer | `{question}` → `{reply,model}`; 503 `{retryable:true}` if the model is unavailable       |
+| GET    | `/goal`            | bearer | `{goalType, raceDate?}` for the caller                                                   |
+| PUT    | `/goal`            | bearer | `{goalType, raceDate?}` → updated goal; `raceDate:null` clears it; 400 on bad `goalType` |
 
 `type` is `"run"` or `"sleep"`. Runs require a positive `distanceKm`; sleep must
 omit it (both enforced with a 400 on violation). Every read/update/delete is
@@ -94,6 +96,7 @@ carries a `sid` claim tied to a server-side session row; logout revokes that
 session, so the same JWT is rejected immediately even before it expires.
 
 ### Assistant / chat (Milestone 3)
+
 `POST /chat` sends the question to a local Ollama model and, on success, saves
 the exchange to `chat_interactions` under the caller. The user's stored wellness
 records are **not** attached to the prompt. Ollama settings are backend-configurable
@@ -129,7 +132,36 @@ curl -s -X POST $B/chat -H "Authorization: Bearer $TOKEN" \
   -d '{"question":"Any tips for better sleep before a morning run?"}'
 ```
 
+### Optimized Ollama Chat Provider
+
+The Assistant uses the `IChatProvider` abstraction with `OllamaChatProvider` as the active implementation.
+
+The provider sends requests to Ollama's `/api/chat` endpoint using:
+
+- `stream: false` — returns a complete response.
+- `think: false` — requests non-thinking mode for supported models.
+- `options.num_predict: 200` — limits generated tokens.
+
+These generation settings are currently defined in `OllamaChatProvider.cs`.
+
+The model remains configurable through the `Ollama` section:
+
+```json
+{
+  "Ollama": {
+    "BaseUrl": "http://localhost:11434",
+    "Model": "qwen3:1.7b",
+    "TimeoutSeconds": 120
+  }
+}
+```
+
+**Important:** `SleepAgentService` also reads `Ollama:Model`. The Python agent's source remains unchanged, but changing the shared model setting can affect sleep analysis.
+
+The existing `/chat` API contract, JWT authentication, successful-exchange persistence, and retryable provider-error behavior are preserved.
+
 ## Layout
+
 ```
 api/
   Program.cs                 service registration, startup seeding (2 demo users),
