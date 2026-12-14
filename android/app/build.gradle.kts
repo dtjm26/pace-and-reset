@@ -1,3 +1,24 @@
+import java.util.Properties
+
+// Optional machine-specific API URL.
+// If not provided, retain the teammate's emulator URL.
+val localProperties = Properties()
+
+val localPropertiesFile = rootProject.file("local.properties")
+
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use {
+        localProperties.load(it)
+    }
+}
+
+val developmentApiBaseUrl =
+    localProperties.getProperty(
+        "paceApiBaseUrl",
+        "http://10.0.2.2:5273/"
+    )
+
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -18,7 +39,7 @@ android {
     buildTypes {
         debug {
             // Emulator reaches the host machine at 10.0.2.2. The API listens on 5273.
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:5273/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$developmentApiBaseUrl\"")
         }
         release {
             isMinifyEnabled = false
