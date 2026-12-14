@@ -12,8 +12,9 @@
 ## Graphite Mint + Analyse My Sleep (Milestone 6)
 
 **Part 1 redesign commit:** `c38ffdc` (dark Graphite Mint across all six screens).
-**Part 2 agent commit:** see `PART2_COMMIT` in the PR (Analyse My Sleep).
-**Combined build under test:** the tip of `feature/graphite-mint-sleep-agent`.
+**Part 2 agent commit:** `d28a4b7` (Analyse My Sleep tool-calling agent).
+**Combined build under test:** the tip of `feature/graphite-mint-sleep-agent`
+(`d28a4b7`).
 **Environment:** Pixel 9 emulator, .NET 10 API, Docker MySQL on host port 3307,
 local Ollama `qwen3:4b`, local Python/FastAPI sleep agent on `127.0.0.1:8099`.
 Identifiable test records created during verification were removed afterwards and
