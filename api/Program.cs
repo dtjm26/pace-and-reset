@@ -25,6 +25,7 @@ builder.Services.AddSingleton<PasswordHashing>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<GoalService>();
+builder.Services.AddScoped<SleepService>();
 builder.Services.AddScoped<DemoSeeder>();
 
 // JWT config (issuer, audience, signing key, expiry). The signing key must come
@@ -62,6 +63,18 @@ builder.Services.Configure<OllamaOptions>(
 builder.Services.AddHttpClient<ChatService>((sp, http) =>
 {
     var opts = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+    http.BaseAddress = new Uri(opts.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+});
+
+// SleepAgent config (local Python/FastAPI agent) is backend-configurable.
+builder.Services.Configure<SleepAgentOptions>(
+    builder.Configuration.GetSection(SleepAgentOptions.SectionName));
+
+// SleepAgentService talks to the local Python agent over a typed HttpClient.
+builder.Services.AddHttpClient<SleepAgentService>((sp, http) =>
+{
+    var opts = sp.GetRequiredService<IOptions<SleepAgentOptions>>().Value;
     http.BaseAddress = new Uri(opts.BaseUrl);
     http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
 });

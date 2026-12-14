@@ -22,6 +22,12 @@ android/*.iml
 android/app/*.iml
 .cxx/
 
+# ---- Python (sleep agent) ----
+agent/.venv/
+agent/__pycache__/
+**/__pycache__/
+*.pyc
+
 # ---- OS / editor ----
 .DS_Store
 *.swp

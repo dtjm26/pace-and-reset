@@ -65,4 +65,20 @@ interface ApiService {
         @Header("Authorization") bearer: String,
         @Body body: UpdateGoalRequest
     ): Response<GoalDto>
+
+    // Analyse My Sleep (Milestone 6).
+    @GET("sleep/goal")
+    suspend fun getSleepGoal(@Header("Authorization") bearer: String): Response<SleepGoalDto>
+
+    @PUT("sleep/target")
+    suspend fun updateSleepTarget(
+        @Header("Authorization") bearer: String,
+        @Body body: UpdateSleepTargetRequest
+    ): Response<SleepGoalDto>
+
+    // Runs the local tool-calling agent; can take a few minutes on this machine.
+    @POST("sleep/analyse")
+    suspend fun analyseSleep(
+        @Header("Authorization") bearer: String
+    ): Response<SleepAnalysisResultDto>
 }

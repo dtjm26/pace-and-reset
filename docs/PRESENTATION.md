@@ -375,10 +375,81 @@ Captured live on `f6e575b`. Tokens, keys, and credentials redacted.
 
 ---
 
+# Milestone 6
+### Graphite Mint redesign + Analyse My Sleep agent
+
+Two separate commits on `feature/graphite-mint-sleep-agent`:
+**Part 1** — a dark Graphite Mint redesign of all six screens.
+**Part 2** — a local tool-calling agent that analyses sleep.
+
+---
+
+## Part 1 — dark Graphite Mint
+
+- `Theme.Material3.Dark.NoActionBar`; graphite surfaces, mint primary, lavender
+  sleep accent, light text.
+- Reusable component styles (card, stat, section title, primary button, chip,
+  text field) in `styles.xml`; one dark palette in `colors.xml`.
+- All six screens rebuilt to the mockup: Sign in, Overview, History, Add/Edit,
+  Goal picker, Assistant.
+- "1 run" vs "3 runs" fixed with an Android **plural** resource.
+- Screenshots captured at commit `c38ffdc` (`docs/screenshots/graphite_01..06`).
+
+---
+
+## Part 2 — how the agent is wired
+
+```
+Android ─(user JWT)─► .NET API ─(user JWT + loopback URL)─► Python agent ─► Ollama qwen3:4b
+                         ▲                                      │
+                         └──── tool callbacks carry the JWT ─────┘
+```
+
+- **.NET owns identity, access, and the DB.** It forwards the *user's own* bearer
+  to the local Python/FastAPI agent.
+- The agent runs a **bounded loop**; the **model chooses** which of three tools
+  to call. Each call is an authenticated callback — **the model never sees a
+  user id.**
+- Three tools: `get_sleep_goal`, `get_sleep_records` (bounded window, optional
+  more history), `save_sleep_recommendation` (one general-wellness suggestion).
+- **At most one recommendation per analysis**; a retry reuses the row, never
+  duplicates. General wellness only — no goals/settings/reminders, no diagnosis.
+
+---
+
+## Part 2 — two real outcomes (live Ollama)
+
+**Below target** → the model calls `get_sleep_goal` → `get_sleep_records` →
+`save_sleep_recommendation`; one owned row written; the app shows
+**RECOMMENDATION SAVED** with the tool-call trace.
+
+**Target met** → the model reads the goal and records, calls **no** save tool;
+the recommendation count is unchanged; the app shows **YOU'RE ON TRACK**.
+
+The nightly target is editable in the app; lowering it flips the same user from
+"saved" to "on track" — a personal demo target, not medical advice.
+
+---
+
+## Part 2 — verified (real Ollama + MySQL)
+
+- Below target → **one** owned recommendation row; target met → **zero** rows.
+- Sparse data (1 record) → `insufficient_data`, nothing saved.
+- Retry of an analysis → **no duplicate** (same row id reused).
+- Agent unavailable → **503 retryable**; works after restart.
+- Account isolation: each user sees only its own records; no-token / bad-token /
+  revoked-JWT on `/sleep/*` → **401**.
+- Combined Android regression (CRUD, filters, refresh, goals, Assistant retry,
+  sign-out) all passed on the dark build.
+
+Analyse latency on this Mac: ~105–140s (2–3 tool rounds, qwen3:4b).
+
+---
+
 ## Roadmap (later milestones)
 
 - Refresh tokens
-- The optional sleep agent
+- Packaging the agent as a managed service
 - CI
 - Cloud deployment
 
@@ -390,5 +461,5 @@ In-app user registration also remains out of scope.
 # Thank you
 
 Run it yourself: `docs/TEAM_GUIDE.md` has the exact commands, routes, ports, the
-two demo accounts, the Ollama setup, and the local JWT config. Tags:
-`ca-baseline-m3`, `ca-demo-m4`.
+two demo accounts, the Ollama setup, the local JWT config, and the Milestone 6
+agent startup. Tags: `ca-baseline-m3`, `ca-demo-m4`.

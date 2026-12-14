@@ -85,7 +85,6 @@
     <string name="stat_latest">Latest entry</string>
     <string name="stat_goal">Current goal</string>
     <string name="distance_value_fmt">%1$.2f km</string>
-    <string name="run_count_fmt">%1$d runs</string>
     <!-- Overview redesign (Graphite Mint) -->
     <string name="stat_this_week">This week</string>
     <string name="stat_avg_sleep_short">Avg sleep</string>
@@ -94,7 +93,6 @@
     <string name="at_a_glance">This week at a glance</string>
     <string name="glance_running">Running</string>
     <string name="glance_sleep">Sleep</string>
-    <string name="glance_running_fmt">%1$.2f km · %2$d runs</string>
     <string name="glance_sleep_fmt">%1$dh %2$02dm avg</string>
     <string name="no_sleep_logged">No sleep logged</string>
     <string name="no_entries">No entries yet</string>
@@ -116,4 +114,22 @@
     <string name="goal_save_failed">Could not save the goal.</string>
     <string name="goal_no_race_date">No race date set</string>
     <string name="goal_race_date_fmt">Race date: %1$s</string>
+    <!-- Analyse My Sleep (Milestone 6) -->
+    <string name="analyse_sleep">Analyse my sleep</string>
+    <string name="analyse_sleep_run">Analyse my sleep</string>
+    <string name="analyse_sleep_running">Analysing your sleep… this runs a local model and can take a moment.</string>
+    <string name="analyse_sleep_disclaimer">General wellness only. Uses your own target, not medical advice.</string>
+    <string name="analyse_sleep_target">Nightly sleep target</string>
+    <string name="analyse_sleep_tools">What the agent did</string>
+    <string name="analyse_sleep_unavailable">The sleep analysis is unavailable right now. Tap to try again.</string>
+    <string name="analyse_sleep_saved">Recommendation saved</string>
+    <string name="analyse_sleep_on_track">You\'re on track</string>
+    <string name="analyse_sleep_not_enough">Not enough data yet</string>
+    <string name="analyse_sleep_target_fmt">%1$dh %2$02dm</string>
+    <string name="analyse_sleep_target_title">Set your nightly target</string>
+    <string name="analyse_sleep_target_hint">Target (minutes)</string>
+    <string name="analyse_sleep_target_saved">Target updated</string>
+    <string name="analyse_sleep_target_failed">Could not update the target.</string>
+    <string name="tool_args_fmt">args: %1$s</string>
+    <string name="tool_result_fmt">result: %1$s</string>
 </resources>

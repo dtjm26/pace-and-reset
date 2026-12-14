@@ -70,3 +70,39 @@ data class UpdateGoalRequest(
     val goalType: String,
     val raceDate: String?   // null clears the race date
 )
+
+/** Analyse My Sleep (Milestone 6). */
+
+@JsonClass(generateAdapter = true)
+data class SleepGoalDto(
+    val targetMinutes: Int,
+    val goalType: String
+)
+
+@JsonClass(generateAdapter = true)
+data class UpdateSleepTargetRequest(
+    val targetMinutes: Int
+)
+
+/** One entry in the agent's tool-call trace, shown in the results sheet. */
+@JsonClass(generateAdapter = true)
+data class ToolCallTraceDto(
+    val tool: String,
+    val arguments: String,
+    val result: String
+)
+
+/**
+ * Result of POST /sleep/analyse.
+ * status: "saved" | "no_action" | "insufficient_data" | "unavailable".
+ * recommendation is null when nothing was saved.
+ */
+@JsonClass(generateAdapter = true)
+data class SleepAnalysisResultDto(
+    val status: String,
+    val summary: String,
+    val recommendation: String?,
+    val saved: Boolean,
+    val toolCalls: List<ToolCallTraceDto>,
+    val model: String
+)
