@@ -1,5 +1,128 @@
 # Pace & Reset — Verified Features (Illustrated)
 
+> **Latest milestone — Graphite Mint redesign + Analyse My Sleep agent**
+> (branch `feature/graphite-mint-sleep-agent`). See the section
+> [**Graphite Mint + Analyse My Sleep**](#graphite-mint--analyse-my-sleep-milestone-6)
+> below for the dark redesign and the tool-calling sleep agent, verified on a
+> Pixel 9 emulator against the real API, MySQL, and local Ollama. The original
+> Milestone 5 (light-theme) verification follows it, kept for history.
+
+---
+
+## Graphite Mint + Analyse My Sleep (Milestone 6)
+
+**Part 1 redesign commit:** `c38ffdc` (dark Graphite Mint across all six screens).
+**Part 2 agent commit:** `d28a4b7` (Analyse My Sleep tool-calling agent).
+**Combined build under test:** the tip of `feature/graphite-mint-sleep-agent`
+(`d28a4b7`).
+**Environment:** Pixel 9 emulator, .NET 10 API, Docker MySQL on host port 3307,
+local Ollama `qwen3:4b`, local Python/FastAPI sleep agent on `127.0.0.1:8099`.
+Identifiable test records created during verification were removed afterwards and
+the demo data was restored to baseline (user1: 4 activities, goal general/no date,
+sleep target 8h; user2: no activities; chat counts user1=12, user2=1; no saved
+sleep recommendations).
+
+### Part 1 — dark redesign screenshots
+
+| File | Screen |
+|------|--------|
+| [graphite_01_signin.png](screenshots/graphite_01_signin.png) | Sign in (dark graphite, track lines, mint button) |
+| [graphite_02_overview.png](screenshots/graphite_02_overview.png) | Overview (mint week card, lavender sleep card, goal row, glance) |
+| [graphite_03_history.png](screenshots/graphite_03_history.png) | History (All/Runs/Sleep chips, compact rows, mint FAB) |
+| [graphite_04_add_edit.png](screenshots/graphite_04_add_edit.png) | Add/Edit (one layout; distance shown for Run) |
+| [graphite_05_goal_picker.png](screenshots/graphite_05_goal_picker.png) | Goal picker (5 choices, race date + clear, Save) |
+| [graphite_06_assistant.png](screenshots/graphite_06_assistant.png) | Assistant (reply bubble, input + Send) |
+
+### Part 2 — Analyse My Sleep screenshots
+
+| File | Screen |
+|------|--------|
+| [sleep_01_overview_button.png](screenshots/sleep_01_overview_button.png) | "Analyse my sleep" action below the sleep card |
+| [sleep_02_analysing.png](screenshots/sleep_02_analysing.png) | Results sheet — editable target + loading state |
+| [sleep_03_saved_below_target.png](screenshots/sleep_03_saved_below_target.png) | Below target → **recommendation saved** + tool-call trace |
+| [sleep_04_ontrack_target_met.png](screenshots/sleep_04_ontrack_target_met.png) | Target met → **on track, nothing saved** + tool-call trace |
+
+### How the agent is wired (trust boundary)
+
+```
+Android app ─(user JWT)─► .NET API ─(user JWT + loopback callback URL)─► Python sleep agent
+                             ▲                                               │ bounded model/tool loop
+                             └──────── tool callbacks carry the SAME JWT ─────┘  (Ollama qwen3:4b)
+                                       GET /sleep/goal · GET /sleep/records · POST /sleep/recommendation
+```
+
+The .NET API owns identity, access, and the database. It authenticates the user,
+then calls the local Python agent with the **user's own bearer token**. The agent
+runs a bounded loop in which the **model chooses** which of three tools to call;
+each tool call is an authenticated callback to the API's `/sleep/*` endpoints, so
+ownership is re-checked on every call. **The model never sees or supplies a user
+id.** The loop is capped and **at most one recommendation is saved per analysis**;
+a retry reuses the existing row instead of inserting a duplicate. The agent is
+general-wellness only — it cannot change goals/settings, set reminders, or give
+diagnosis/treatment.
+
+### Part 2 verification table (real Ollama + MySQL)
+
+| Check | Evidence | What it verifies | Result |
+|-------|----------|------------------|--------|
+| Below target → saves | [sleep_03](screenshots/sleep_03_saved_below_target.png) + excerpt below | Agent calls get_sleep_goal → get_sleep_records → save_sleep_recommendation; one owned row written | Passed |
+| Target met → no write | [sleep_04](screenshots/sleep_04_ontrack_target_met.png) + excerpt below | Agent reads goal + records, calls no save tool; recommendation count unchanged | Passed |
+| Editable demo target | [sleep_02](screenshots/sleep_02_analysing.png), [sleep_04](screenshots/sleep_04_ontrack_target_met.png) | Target editable in the sheet (8h→5h); re-analysis flips outcome to "on track" | Passed |
+| Sparse / missing data | excerpt below | 1 record → status `insufficient_data`, nothing saved, user told to log more | Passed |
+| Retry → no duplicate | excerpt below | Immediate re-analysis reuses the same row id; MySQL count stays 1 | Passed |
+| Agent/model unavailable + retry | excerpt below | Agent down → 503 `retryable:true`; works again after restart | Passed |
+| Account isolation | excerpt below | Each user's analysis sees only its own records; saved row owned by the signer; no-token/bad-token → 401 | Passed |
+| Revoked JWT (logout) | excerpt below | After logout, `/sleep/analyse` and `/sleep/records` → 401 | Passed |
+| Tool-call trace shown | [sleep_03](screenshots/sleep_03_saved_below_target.png), [sleep_04](screenshots/sleep_04_ontrack_target_met.png) | The sheet lists each tool the model called, its args, and the result | Passed |
+
+### Redacted backend excerpts (live, real Ollama)
+
+```
+# Below target (user1, avg ~6h20m vs 8h target)
+POST /sleep/analyse -> status "saved", saved true
+  tools: get_sleep_goal -> {"targetMinutes":480,...}
+         get_sleep_records -> 4 records [370,390,360,400]
+         save_sleep_recommendation -> {"saved":true,"id":N}
+MySQL sleep_recommendations (user1): exactly 1 owned row
+
+# Retry immediately after (same analysis)
+POST /sleep/analyse -> save tool returns the SAME id; MySQL count still 1 (no duplicate)
+
+# Target met (user2, avg ~8h13m vs 8h target)
+POST /sleep/analyse -> status "no_action", saved false
+  tools: get_sleep_goal, get_sleep_records   (no save tool called)
+MySQL sleep_recommendations (user2): 0 rows (unchanged)
+
+# Sparse data (user2 reduced to 1 record)
+POST /sleep/analyse -> status "insufficient_data", saved false, 0 rows
+
+# Agent unavailable
+agent stopped; POST /sleep/analyse -> HTTP 503 {"retryable":true}
+
+# Account isolation + auth
+user1 /sleep/records -> only user1's 4 records; user2 -> only user2's records
+no-token /sleep/records -> 401 ; bad-token /sleep/analyse -> 401
+after logout: /sleep/analyse -> 401 ; /sleep/records -> 401
+```
+
+### Combined Android regression (dark build, on the emulator)
+
+| Flow | Result |
+|------|--------|
+| Sign in → Overview | Passed |
+| Create Run → History + Overview refresh (`1 run` plural correct) | Passed |
+| Edit Run (distance updated) | Passed |
+| Delete Run with confirmation dialog | Passed |
+| Filters All / Runs / Sleep | Passed |
+| Goal save with race date, then clear + reset to general | Passed |
+| Assistant failure → retry → real reply | Passed |
+| Sign out → returns to Sign in; server session revoked (active sessions −1) | Passed |
+| Analyse my sleep: saved (below) and on-track (met), editable target | Passed |
+
+---
+
+## Milestone 5 (light theme) — original verification
+
 **Commit under capture:** `f6e575b` on `feature/jwt-auth` (JWT build on top of the
 verified demo baseline `ca-demo-m4` → `f7d8f12`).
 **Environment:** Pixel 9 emulator, .NET API, Docker MySQL on host port 3307,

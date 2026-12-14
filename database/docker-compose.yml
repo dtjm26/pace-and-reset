@@ -19,11 +19,13 @@ services:
       - pace_and_reset_data:/var/lib/mysql
       # Applied in filename order only on first initialisation of an empty data
       # dir. 01 creates the Milestone 1 schema; 03 migrates runs -> activities;
-      # 04 adds the chat_interactions table.
+      # 04 adds the chat_interactions table; 05 adds the running goal columns;
+      # 06 adds the sleep target column and sleep_recommendations table.
       - ./01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./03_milestone2_activities.sql:/docker-entrypoint-initdb.d/03_milestone2_activities.sql:ro
       - ./04_milestone3_chat.sql:/docker-entrypoint-initdb.d/04_milestone3_chat.sql:ro
       - ./05_milestone4_goals.sql:/docker-entrypoint-initdb.d/05_milestone4_goals.sql:ro
+      - ./06_milestone6_sleep_agent.sql:/docker-entrypoint-initdb.d/06_milestone6_sleep_agent.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$MYSQL_ROOT_PASSWORD"]
       interval: 5s

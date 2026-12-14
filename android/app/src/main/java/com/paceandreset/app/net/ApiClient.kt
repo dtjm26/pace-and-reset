@@ -21,15 +21,17 @@ object ApiClient {
             }
         }
 
-        // Read/call timeouts are generous because the Assistant calls a local LLM,
-        // which can take over a minute to reply on this machine. The backend caps
-        // its own Ollama call at 120s (Ollama:TimeoutSeconds), so keep the client
-        // a little above that so the server's clearer error wins over a client timeout.
+        // Read/call timeouts are generous because features call a local LLM. The
+        // Assistant does a single Ollama call (~1 min); "Analyse My Sleep" runs a
+        // multi-step tool loop through the local agent and can take a few minutes
+        // on this machine. The backend caps its own agent call at 240s
+        // (SleepAgent:TimeoutSeconds), so keep the client above that so the
+        // server's clearer error wins over a client timeout.
         val http = OkHttpClient.Builder()
             .addInterceptor(logging)
             .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(130, TimeUnit.SECONDS)
-            .callTimeout(135, TimeUnit.SECONDS)
+            .readTimeout(300, TimeUnit.SECONDS)
+            .callTimeout(310, TimeUnit.SECONDS)
             .build()
 
         val moshi = Moshi.Builder()

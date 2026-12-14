@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip fill: mint when selected, graphite surface otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/mint" android:state_checked="true" />
+    <item android:color="@color/graphite_surface_alt" />
+</selector>

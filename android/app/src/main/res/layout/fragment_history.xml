@@ -4,21 +4,24 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/graphite_bg"
     android:fitsSystemWindows="true">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fitsSystemWindows="true">
+        android:background="@color/graphite_bg"
+        android:fitsSystemWindows="true"
+        app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/brand_primary"
+            android:background="@color/graphite_bg"
             app:title="@string/history_title"
-            app:titleTextColor="@color/white"
+            app:titleTextColor="@color/text_primary"
             app:menu="@menu/account_menu" />
 
         <!-- All / Runs / Sleep filters -->
@@ -26,15 +29,15 @@
             android:id="@+id/filterGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/brand_primary"
-            android:paddingHorizontal="12dp"
-            android:paddingBottom="8dp"
+            android:background="@color/graphite_bg"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="10dp"
             app:singleSelection="true"
             app:selectionRequired="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipAll"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.PaceAndReset.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_all"
@@ -42,14 +45,14 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipRuns"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.PaceAndReset.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_runs" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSleep"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.PaceAndReset.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_sleep" />
@@ -62,6 +65,7 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         android:clipToPadding="false"
+        android:paddingTop="4dp"
         android:paddingBottom="88dp" />
 
     <TextView
@@ -78,6 +82,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:indeterminateTint="@color/mint"
         android:visibility="gone" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -87,7 +92,8 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:contentDescription="@string/add_title"
-        android:src="@android:drawable/ic_input_add"
-        app:tint="@color/white" />
+        android:src="@drawable/ic_add"
+        app:backgroundTint="@color/mint"
+        app:tint="@color/mint_on" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

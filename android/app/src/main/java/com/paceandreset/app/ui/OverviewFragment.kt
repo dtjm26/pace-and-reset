@@ -59,6 +59,11 @@ class OverviewFragment : Fragment() {
 
         binding.editGoalButton.setOnClickListener { showGoalDialog() }
 
+        // Analyse My Sleep: open the results sheet, which runs the local agent.
+        binding.analyseSleepButton.setOnClickListener {
+            SleepAnalysisSheet().show(parentFragmentManager, SleepAnalysisSheet.TAG)
+        }
+
         reload()
     }
 
@@ -115,15 +120,23 @@ class OverviewFragment : Fragment() {
         val sleepThisWeek = items.filter { it.isSleep && inThisWeek(it.date) }
 
         val distanceKm = runsThisWeek.sumOf { it.distanceKm ?: 0.0 }
+        val runCount = runsThisWeek.size
+        val runsLabel = resources.getQuantityString(R.plurals.run_count, runCount, runCount)
         binding.distanceValue.text = getString(R.string.distance_value_fmt, distanceKm)
-        binding.runCountValue.text = getString(R.string.run_count_fmt, runsThisWeek.size)
+        binding.runCountValue.text = runsLabel
+
+        // "At a glance" running line mirrors the week totals in one row.
+        binding.glanceRunning.text =
+            getString(R.string.distance_value_fmt, distanceKm) + " · " + runsLabel
 
         // Average only over logged sleep entries this week.
         if (sleepThisWeek.isEmpty()) {
             binding.avgSleepValue.text = getString(R.string.no_sleep_logged)
+            binding.glanceSleep.text = getString(R.string.no_sleep_logged)
         } else {
             val avgMin = sleepThisWeek.sumOf { it.durationMin } / sleepThisWeek.size
             binding.avgSleepValue.text = getString(R.string.sleep_duration_fmt, avgMin / 60, avgMin % 60)
+            binding.glanceSleep.text = getString(R.string.glance_sleep_fmt, avgMin / 60, avgMin % 60)
         }
 
         // Latest entry across all time (list is newest-first from the API).

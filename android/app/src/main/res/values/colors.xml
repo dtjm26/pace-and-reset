@@ -1,14 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Graphite Mint palette -->
-    <color name="brand_primary">#2E6E4E</color>        <!-- mint green: primary actions -->
-    <color name="brand_primary_dark">#1F4E37</color>
-    <color name="brand_accent">#4FA37A</color>
-    <color name="lavender">#7C6CB0</color>            <!-- sleep accent -->
-    <color name="lavender_light">#EDE9F6</color>       <!-- sleep surfaces -->
-    <color name="graphite">#2B2B2F</color>             <!-- graphite text/ink -->
+    <!-- Graphite Mint palette (dark). The app is a dark theme: a near-black
+         graphite background with mint-green primary actions and a lavender
+         accent for sleep. Light text sits on the dark surfaces. -->
+
+    <!-- Backgrounds and surfaces -->
+    <color name="graphite_bg">#0F1115</color>        <!-- app background -->
+    <color name="graphite_surface">#1A1D23</color>   <!-- cards / panels -->
+    <color name="graphite_surface_alt">#232730</color> <!-- selected rows, inputs -->
+
+    <!-- Mint (primary actions) -->
+    <color name="mint">#53D8A0</color>               <!-- primary buttons / accents -->
+    <color name="mint_dark">#2E6E4E</color>          <!-- pressed / deep mint -->
+    <color name="mint_on">#0F1115</color>            <!-- text/icon on a mint button -->
+    <color name="mint_surface">#17352A</color>       <!-- run/stat tinted surface -->
+
+    <!-- Lavender (sleep accent) -->
+    <color name="lavender">#B9A7E6</color>           <!-- sleep accent -->
+    <color name="lavender_surface">#2A2740</color>   <!-- sleep tinted surface -->
+
+    <!-- Text -->
+    <color name="text_primary">#EDEFF2</color>       <!-- main text on dark -->
+    <color name="text_secondary">#9AA0AC</color>     <!-- captions / hints -->
+    <color name="divider">#2C313B</color>
+
+    <!-- Fixed -->
     <color name="white">#FFFFFFFF</color>
-    <color name="text_secondary">#6B6B6B</color>
-    <color name="surface">#F6F8F7</color>
-    <color name="card_mint">#E6F1EB</color>           <!-- run/stat surfaces -->
+    <color name="danger">#E57373</color>             <!-- delete action -->
+
+    <!-- Back-compat aliases: older layouts/code still reference these names.
+         They now point at the dark-theme equivalents so nothing breaks. -->
+    <color name="brand_primary">#53D8A0</color>
+    <color name="brand_primary_dark">#2E6E4E</color>
+    <color name="brand_accent">#53D8A0</color>
+    <color name="lavender_light">#2A2740</color>
+    <color name="graphite">#0F1115</color>
+    <color name="surface">#0F1115</color>
+    <color name="card_mint">#17352A</color>
 </resources>

@@ -1,4 +1,4 @@
-# Pace & Reset — Team Guide (Milestones 1–5)
+# Pace & Reset — Team Guide (Milestones 1–6)
 
 This guide gets a teammate from a clean checkout to the verified flows.
 Everything here was run on macOS (Apple Silicon) and reflects what actually
@@ -599,5 +599,140 @@ POST /auth/logout  Authorization: Bearer <JWT>
 Response times (qwen3:4b, warm): first/API chat ~13s, on-device ~20s.
 
 ## Out of scope (unchanged)
-Refresh tokens, the sleep agent, CI, and cloud deployment are not part of this
-milestone.
+Refresh tokens, CI, and cloud deployment are not part of this milestone. The
+sleep agent arrives in Milestone 6 below.
+
+---
+# Milestone 6 — Graphite Mint dark redesign + Analyse My Sleep agent
+
+Branch `feature/graphite-mint-sleep-agent`, two separate commits:
+**Part 1** (`c38ffdc`) redesigns every screen to a dark Graphite Mint look;
+**Part 2** adds the "Analyse My Sleep" tool-calling agent. Nothing in
+Milestones 1–5 was removed — the API contracts, Fragments, ViewBinding, and JWT
+auth are reused.
+
+## Part 1 — dark Graphite Mint UI
+
+- Theme switched to `Theme.Material3.Dark.NoActionBar`; `res/values/colors.xml`
+  holds the dark palette (graphite surfaces, mint primary, lavender sleep
+  accent, light text). Old colour names are kept as back-compat aliases so no
+  layout breaks.
+- `res/values/styles.xml` gains reusable components: `Widget.PaceAndReset.Card`,
+  `.StatLabel`, `.StatValue`, `.SectionTitle`, `.Button.Primary`, `.Chip`,
+  `.TextField`. All six screens (Sign in, Overview, History, Add/Edit, Goal
+  picker, Assistant) were rebuilt to the mockup.
+- Plural fix: the week run count uses an Android plural resource
+  (`res/values/plurals.xml`, `run_count`) so it reads "1 run" / "3 runs"
+  correctly, on both the Overview card and the "at a glance" line.
+- Screenshots: `docs/screenshots/graphite_01..06_*.png`, captured at `c38ffdc`.
+
+## Part 2 — Analyse My Sleep agent
+
+### Architecture (local service-to-service)
+```
+Android app ─(user JWT)─► .NET API ─(user JWT + loopback callback URL)─► Python agent
+                             ▲                                              │ bounded tool loop
+                             └──────── tool callbacks carry the SAME JWT ────┘  Ollama qwen3:4b
+```
+The **.NET API owns identity, access, and the database**. On `POST /sleep/analyse`
+it authenticates the user, then calls the local Python/FastAPI agent
+(`http://localhost:8099`) with the user's own bearer token and a loopback
+callback URL (`SleepAgent:CallbackBaseUrl`, not the client Host header). The
+agent runs a bounded loop where the **model chooses** which of three tools to
+call; each tool call is an authenticated callback to the API. **The model never
+receives a user id** — ownership is enforced by `[RequireSession]` on every
+callback.
+
+### Database — `database/06_milestone6_sleep_agent.sql` (idempotent)
+- Adds `users.sleep_target_minutes` (default 480 = 8h — the user's own demo
+  target, not medical advice).
+- Adds `sleep_recommendations` (id, user_id, analysis_summary, recommendation,
+  model, tool_trace, created_at), FK to `users`.
+- Mounted in `database/docker-compose.yml` initdb; apply to an existing volume
+  with: `docker exec -i pace_and_reset_mysql mysql -uroot -p<root_pw> < database/06_milestone6_sleep_agent.sql`.
+
+### API — `/sleep/*` (all `[RequireSession]`, scoped to the signed-in user)
+- `GET  /sleep/goal` — tool `get_sleep_goal`: target + running goal.
+- `GET  /sleep/records?fromDate=&toDate=` — tool `get_sleep_records`: sleep
+  records in a bounded window (default 30 days, clamped to 180 days / 120 rows;
+  the agent can ask for "more history" without pulling everything).
+- `POST /sleep/recommendation` — tool `save_sleep_recommendation`: saves one
+  general-wellness suggestion. De-duplicates within a 5-minute window so a retry
+  reuses the existing row instead of creating a duplicate.
+- `PUT  /sleep/target` — set the editable nightly target (60–1440 min).
+- `POST /sleep/analyse` — orchestration; returns `{status, summary,
+  recommendation?, saved, toolCalls[], model}`. 503 `retryable` if the agent is
+  unavailable.
+- Key source: `api/Controllers/SleepController.cs`, `api/Services/SleepService.cs`,
+  `api/Services/SleepAgentService.cs`, `api/Services/SleepAgentOptions.cs`.
+
+### Python agent — `agent/` (FastAPI + httpx)
+- `agent/app.py` exposes `POST /analyse`. It defines the three tools, calls
+  Ollama `/api/chat` with `tools`, lets the model pick tools (no hard-coded
+  sequence), executes each as an authenticated callback, caps the loop
+  (`MAX_TOOL_ROUNDS=6`), and enforces **at most one save per analysis**.
+- Save **policy is authoritative on the agent/server side**: below target with
+  ≥3 records → save one; target met → never save; too little data → never save.
+  This keeps the outcome reliable regardless of the model's phrasing, while the
+  model still drives tool selection.
+- Run it:
+  ```
+  cd agent
+  python3 -m venv .venv && . .venv/bin/activate
+  pip install -r requirements.txt
+  uvicorn app:app --host 127.0.0.1 --port 8099
+  ```
+  `GET /health` → `{"status":"ok"}`. See `agent/README.md`.
+
+### Android — "Analyse my sleep"
+- An outlined lavender button sits **below the sleep card** on Overview
+  (`fragment_overview.xml`, `analyseSleepButton`).
+- It opens `SleepAnalysisSheet` (a `BottomSheetDialogFragment`,
+  `sheet_sleep_analysis.xml`) which runs the analysis once, shows the status
+  (saved / on-track / not-enough-data), the summary, a saved recommendation
+  bubble, the **tool-call trace** (`item_tool_call.xml`), and the **editable
+  nightly target**. Retry re-runs; the backend prevents duplicates.
+- The analyse call can take a couple of minutes on this Mac, so the OkHttp
+  read/call timeouts in `net/ApiClient.kt` were raised to 300s/310s.
+
+## Start everything for a Milestone 6 demo
+```
+# 1. MySQL (Docker fallback) — apply the M6 migration if the volume predates it
+docker compose -f database/docker-compose.yml up -d
+docker exec -i pace_and_reset_mysql mysql -uroot -p<root_pw> < database/06_milestone6_sleep_agent.sql
+
+# 2. Python sleep agent
+cd agent && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+uvicorn app:app --host 127.0.0.1 --port 8099 &
+
+# 3. API (reaches Ollama at 11434 and the agent at 8099)
+cd ../api && export DOTNET_ROOT="$HOME/.dotnet" && export PATH="$HOME/.dotnet:$PATH"
+dotnet run --launch-profile http        # http://0.0.0.0:5273
+
+# 4. Android (emulator reaches the API via 10.0.2.2:5273)
+cd ../android && ./gradlew :app:assembleDebug
+```
+
+## Verified results (Pixel_9 + Docker MySQL 3307 + real Ollama + local agent)
+
+| Check | Result |
+|-------|--------|
+| Below target → agent saves exactly one owned recommendation | **Passed** |
+| Target met → agent saves nothing (count unchanged) | **Passed** |
+| Editable target flips outcome (8h→5h = on track) | **Passed** |
+| Sparse data (1 record) → `insufficient_data`, nothing saved | **Passed** |
+| Retry of an analysis → no duplicate row (same id reused) | **Passed** |
+| Agent unavailable → 503 `retryable`; works after restart | **Passed** |
+| Account isolation (each user sees only own data; saved row owned by signer) | **Passed** |
+| No-token / bad-token / revoked-JWT on `/sleep/*` → 401 | **Passed** |
+| Tool-call trace shown in the app | **Passed** |
+| Combined Android regression (CRUD, filters, refresh, goals, Assistant retry, sign-out) | **Passed** |
+| API build, Android build + lint, agent import | **Passed** |
+
+Observed analyse latency on this Mac (qwen3:4b, 2–3 tool rounds): ~105–140s.
+
+## Out of scope (Milestone 6)
+Refresh tokens, packaging the agent as a service, CI, and cloud deployment are
+not part of this milestone. The agent gives general wellness guidance only and
+makes no goal/settings/reminder/notification changes and no diagnosis or
+treatment recommendations.

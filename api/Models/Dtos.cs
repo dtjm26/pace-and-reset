@@ -60,3 +60,52 @@ public sealed record UpdateGoalRequest(
     string GoalType,
     // Optional. Null clears the race date.
     DateOnly? RaceDate);
+
+// ---- Analyse My Sleep (Milestone 6) ----
+// The three shapes below back the agent's three tools. Every one is scoped to
+// the signed-in user on the server; the model never supplies a user id.
+
+// get_sleep_goal tool result: the user's chosen nightly target + running goal.
+public sealed record SleepGoalDto(int TargetMinutes, string GoalType);
+
+// A single sleep record returned to the agent (get_sleep_records tool).
+public sealed record SleepRecordDto(DateOnly Date, int DurationMin);
+
+// get_sleep_records tool result: records inside the requested window plus the
+// counts the agent needs to reason about how much data it has.
+public sealed record SleepRecordsDto(
+    IReadOnlyList<SleepRecordDto> Records,
+    int ReturnedCount,
+    int TotalCount,
+    bool Truncated);
+
+// save_sleep_recommendation tool argument. The agent supplies only wellness
+// text; the user id comes from the authenticated session, never the model.
+public sealed record SaveSleepRecommendationRequest(
+    [Required, StringLength(2000, MinimumLength = 1)] string AnalysisSummary,
+    [Required, StringLength(2000, MinimumLength = 1)] string Recommendation,
+    [StringLength(100)] string? Model,
+    string? ToolTrace);
+
+public sealed record SleepRecommendationDto(
+    long Id, string AnalysisSummary, string Recommendation, string Model, DateTime CreatedAt);
+
+// PUT /sleep/target — set the user's chosen nightly target (demo target, not
+// medical). Bounded to a sensible 1–24 hour range.
+public sealed record UpdateSleepTargetRequest(
+    [Range(60, 1440, ErrorMessage = "targetMinutes must be between 60 and 1440.")]
+    int TargetMinutes);
+
+// POST /sleep/analyse result returned to the Android app. recommendation is null
+// when the agent chose not to save one (target met, too little data, etc.).
+public sealed record SleepAnalysisResultDto(
+    string Status,            // "saved" | "no_action" | "insufficient_data" | "unavailable"
+    string Summary,
+    string? Recommendation,
+    bool Saved,
+    IReadOnlyList<ToolCallTraceDto> ToolCalls,
+    string Model);
+
+// One entry in the demo tool-call trace: which tool the model chose, the
+// arguments it passed, and a short note about the result.
+public sealed record ToolCallTraceDto(string Tool, string Arguments, string Result);

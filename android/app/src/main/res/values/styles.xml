@@ -1,26 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Reusable Graphite Mint component styles. Properties that are shared across
-     layouts live here; anything specific to a single layout stays in that layout
-     (e.g. a card's background colour or margins). -->
+<!-- Reusable Graphite Mint component styles. Shared look lives here; properties
+     specific to one layout stay in that layout. -->
 <resources>
 
-    <!-- Rounded stat/record card shell used on Overview and History rows. -->
+    <!-- Rounded dark card used across Overview, History rows, and sheets. -->
     <style name="Widget.PaceAndReset.Card" parent="Widget.MaterialComponents.CardView">
-        <item name="cardCornerRadius">12dp</item>
+        <item name="cardCornerRadius">16dp</item>
         <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">@color/graphite_surface</item>
     </style>
 
-    <!-- Small grey caption above each Overview stat value. -->
+    <!-- Small grey caption above a stat value. -->
     <style name="Widget.PaceAndReset.StatLabel" parent="Widget.AppCompat.TextView">
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textSize">13sp</item>
     </style>
 
-    <!-- Large bold figure for an Overview stat value. -->
+    <!-- Large bold figure for a stat value (light text on dark). -->
     <style name="Widget.PaceAndReset.StatValue" parent="Widget.AppCompat.TextView">
-        <item name="android:textColor">@color/brand_primary_dark</item>
-        <item name="android:textSize">26sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">28sp</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Section heading (e.g. "Recent records", "This week at a glance"). -->
+    <style name="Widget.PaceAndReset.SectionTitle" parent="Widget.AppCompat.TextView">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Prominent mint primary button (filled, rounded). -->
+    <style name="Widget.PaceAndReset.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/mint</item>
+        <item name="android:textColor">@color/mint_on</item>
+        <item name="android:textStyle">bold</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="iconTint">@color/mint_on</item>
+    </style>
+
+    <!-- Pill filter/selector chip (All / Runs / Sleep; Run / Sleep selector). -->
+    <style name="Widget.PaceAndReset.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_bg</item>
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipCornerRadius">20dp</item>
+    </style>
+
+    <!-- Outlined text input, dark-aware. -->
+    <style name="Widget.PaceAndReset.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/graphite_surface_alt</item>
+        <item name="boxStrokeColor">@color/mint</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
     </style>
 
 </resources>

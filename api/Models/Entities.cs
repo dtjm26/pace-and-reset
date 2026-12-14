@@ -45,3 +45,17 @@ public sealed class ChatInteraction
     public string Model { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 }
+
+// One row per saved general-wellness recommendation from the Analyse My Sleep
+// agent, owned by a user. Written only when the agent's policy allows and at
+// most once per analysis.
+public sealed class SleepRecommendation
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public string AnalysisSummary { get; set; } = "";
+    public string Recommendation { get; set; } = "";
+    public string Model { get; set; } = "";
+    public string? ToolTrace { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
