@@ -667,6 +667,10 @@ callback.
   `api/Services/SleepAgentService.cs`, `api/Services/SleepAgentOptions.cs`.
 
 ### Python agent — `agent/` (FastAPI + httpx)
+
+Use **Python 3.15.3** for the sleep agent. Create a separate `.venv315` if
+an older `.venv` already exists. See [agent/README.md](../agent/README.md)
+for the install and health check.
 - `agent/app.py` exposes `POST /analyse`. It defines the three tools, calls
   Ollama `/api/chat` with `tools`, lets the model pick tools (no hard-coded
   sequence), executes each as an authenticated callback, caps the loop
@@ -678,9 +682,9 @@ callback.
 - Run it:
   ```
   cd agent
-  python3 -m venv .venv && . .venv/bin/activate
-  pip install -r requirements.txt
-  uvicorn app:app --host 127.0.0.1 --port 8099
+  python3.15 -m venv .venv315
+  .venv315/bin/python -m pip install -r requirements.txt
+  .venv315/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8099
   ```
   `GET /health` → `{"status":"ok"}`. See `agent/README.md`.
 
@@ -702,8 +706,9 @@ docker compose -f database/docker-compose.yml up -d
 docker exec -i pace_and_reset_mysql mysql -uroot -p<root_pw> < database/06_milestone6_sleep_agent.sql
 
 # 2. Python sleep agent
-cd agent && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-uvicorn app:app --host 127.0.0.1 --port 8099 &
+cd agent && python3.15 -m venv .venv315
+.venv315/bin/python -m pip install -r requirements.txt
+.venv315/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8099 &
 
 # 3. API (reaches Ollama at 11434 and the agent at 8099)
 cd ../api && export DOTNET_ROOT="$HOME/.dotnet" && export PATH="$HOME/.dotnet:$PATH"
