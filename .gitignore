@@ -3,6 +3,8 @@
 appsettings.*.local.json
 .env
 database/.env
+local.properties
+.idea/
 
 # ---- .NET ----
 bin/
