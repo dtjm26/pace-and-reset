@@ -18,6 +18,9 @@ import com.paceandreset.app.net.ApiClient
 import com.paceandreset.app.net.UpsertActivityRequest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import android.app.DatePickerDialog
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * History tab: runs + sleep with All/Runs/Sleep filters, a shared create/edit
@@ -33,6 +36,9 @@ class HistoryFragment : Fragment() {
     private val adapter = ActivityAdapter(onClick = ::showRowActions)
 
     private var currentFilter: String? = null
+
+    private val displayDateFormatter =
+        DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -110,16 +116,67 @@ class HistoryFragment : Fragment() {
     }
 
     private fun showEditDialog(type: String, existing: ActivityDto?) {
-        val dialogBinding = DialogEditActivityBinding.inflate(layoutInflater)
-        val isRun = type == "run"
-        dialogBinding.distanceLayout.visibility = if (isRun) View.VISIBLE else View.GONE
 
+        val dialogBinding = DialogEditActivityBinding.inflate(layoutInflater)
+
+        val isRun = type == "run"
+
+        dialogBinding.distanceLayout.visibility =
+            if (isRun) View.VISIBLE else View.GONE
+
+        // Store the selected date in ISO format for the backend.
+        var selectedDate = existing?.date?.let {
+            LocalDate.parse(it)
+        } ?: LocalDate.now()
+
+        // Display the date in a user-friendly format.
+        fun updateDateDisplay() {
+            dialogBinding.dateInput.setText(
+                selectedDate.format(displayDateFormatter)
+            )
+        }
+
+        updateDateDisplay()
+
+        // Open the calendar when the date field is clicked.
+        dialogBinding.dateInput.setOnClickListener {
+
+            val datePicker = DatePickerDialog(
+                requireContext(),
+                { _, year, month, day ->
+
+                    selectedDate = LocalDate.of(
+                        year,
+                        month + 1,
+                        day
+                    )
+
+                    updateDateDisplay()
+                },
+                selectedDate.year,
+                selectedDate.monthValue - 1,
+                selectedDate.dayOfMonth
+            )
+
+            // Prevent selecting future dates.
+            datePicker.datePicker.maxDate =
+                System.currentTimeMillis()
+
+            datePicker.show()
+        }
+
+        // Populate existing record fields.
         if (existing != null) {
-            dialogBinding.dateInput.setText(existing.date)
-            dialogBinding.durationInput.setText(existing.durationMin.toString())
-            if (isRun) dialogBinding.distanceInput.setText((existing.distanceKm ?: 0.0).toString())
-        } else {
-            dialogBinding.dateInput.setText(LocalDate.now().toString())
+
+            dialogBinding.durationInput.setText(
+                existing.durationMin.toString()
+            )
+
+            if (isRun) {
+                dialogBinding.distanceInput.setText(
+                    (existing.distanceKm ?: 0.0).toString()
+                )
+            }
         }
 
         val titleRes = when {
@@ -129,26 +186,68 @@ class HistoryFragment : Fragment() {
             else -> R.string.save_sleep_title
         }
 
-        AlertDialog.Builder(requireContext())
+        val dialog = AlertDialog.Builder(requireContext())
             .setTitle(titleRes)
             .setView(dialogBinding.root)
-            .setPositiveButton(R.string.save) { _, _ -> submitActivity(type, existing?.id, dialogBinding) }
+            .setPositiveButton(R.string.save, null)
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .create()
+
+        dialog.setOnShowListener {
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val dateForBackend = selectedDate.toString()
+
+                    val valid = submitActivity(
+                        type,
+                        existing?.id,
+                        dialogBinding,
+                        dateForBackend
+                    )
+
+                    if (valid) {
+                        dialog.dismiss()
+                    }
+                }
+        }
+
+        dialog.show()
     }
 
-    private fun submitActivity(type: String, existingId: Long?, dialogBinding: DialogEditActivityBinding) {
+    private fun submitActivity(
+        type: String,
+        existingId: Long?,
+        dialogBinding: DialogEditActivityBinding,
+        selectedDate: String
+    ): Boolean {
         val isRun = type == "run"
-        val date = dialogBinding.dateInput.text?.toString()?.trim().orEmpty()
+        val date = selectedDate
         val duration = dialogBinding.durationInput.text?.toString()?.trim()?.toIntOrNull()
         val distance = if (isRun) dialogBinding.distanceInput.text?.toString()?.trim()?.toDoubleOrNull() else null
 
-        val valid = isValidDate(date) && duration != null && duration > 0 &&
-            (!isRun || (distance != null && distance > 0.0))
+        val valid =
+            isValidDate(date) &&
+                    duration != null &&
+                    duration > 0 &&
+                    (!isRun || (distance != null && distance > 0.0))
+
         if (!valid) {
-            toast(getString(if (isRun) R.string.invalid_run_input else R.string.invalid_sleep_input))
-            return
+
+            toast(
+                getString(
+                    if (isRun)
+                        R.string.invalid_run_input
+                    else
+                        R.string.invalid_sleep_input
+                )
+            )
+
+            return false
         }
+
+
 
         val body = UpsertActivityRequest(type, date, if (isRun) distance else null, duration!!)
         setLoading(true)
@@ -172,6 +271,7 @@ class HistoryFragment : Fragment() {
                 setLoading(false); toast(getString(R.string.save_activity_failed))
             }
         }
+        return true
     }
 
     private fun showRowActions(item: ActivityDto) {

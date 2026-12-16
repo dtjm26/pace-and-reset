@@ -37,7 +37,7 @@
     <string name="save_sleep_title">Sleep</string>
     <string name="edit_run_title">Edit run</string>
     <string name="edit_sleep_title">Edit sleep</string>
-    <string name="run_date">Date (YYYY-MM-DD)</string>
+    <string name="run_date">Date</string>
     <string name="distance_km">Distance (km)</string>
     <string name="duration_min">Duration (minutes)</string>
     <string name="save">Save</string>
