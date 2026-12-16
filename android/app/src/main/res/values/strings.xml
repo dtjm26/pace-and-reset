@@ -132,4 +132,13 @@
     <string name="analyse_sleep_target_failed">Could not update the target.</string>
     <string name="tool_args_fmt">args: %1$s</string>
     <string name="tool_result_fmt">result: %1$s</string>
+
+    <!-- TS-117: Duration Picker -->
+    <string name="select_duration">Select duration</string>
+    <string name="hours">Hours</string>
+    <string name="minutes">Minutes</string>
+    <string name="duration">Duration</string>
+    <string name="duration_display_fmt">%1$dh %2$02dm</string>
+    <string name="invalid_duration">Please select a duration greater than zero.</string>
+    <string name="confirm">Confirm</string>
 </resources>

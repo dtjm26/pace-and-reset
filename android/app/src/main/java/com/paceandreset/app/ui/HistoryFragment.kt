@@ -21,6 +21,7 @@ import java.time.LocalDate
 import android.app.DatePickerDialog
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.paceandreset.app.databinding.DialogDurationPickerBinding
 
 /**
  * History tab: runs + sleep with All/Runs/Sleep filters, a shared create/edit
@@ -121,6 +122,34 @@ class HistoryFragment : Fragment() {
 
         val isRun = type == "run"
 
+        // TS-117: Store duration as total minutes for the backend.
+        var selectedDuration = existing?.durationMin ?: 0
+
+        // Display the duration in hours and minutes.
+        fun updateDurationDisplay() {
+
+            if (selectedDuration > 0) {
+                dialogBinding.durationInput.setText(
+                    formatDuration(selectedDuration)
+                )
+            } else {
+                dialogBinding.durationInput.setText("")
+            }
+        }
+
+        updateDurationDisplay()
+
+        // Open the duration picker when the field is tapped.
+        dialogBinding.durationInput.setOnClickListener {
+
+            showDurationPicker(selectedDuration) { duration ->
+
+                selectedDuration = duration
+
+                updateDurationDisplay()
+            }
+        }
+
         dialogBinding.distanceLayout.visibility =
             if (isRun) View.VISIBLE else View.GONE
 
@@ -168,9 +197,9 @@ class HistoryFragment : Fragment() {
         // Populate existing record fields.
         if (existing != null) {
 
-            dialogBinding.durationInput.setText(
-                existing.durationMin.toString()
-            )
+//            dialogBinding.durationInput.setText(
+//                existing.durationMin.toString()
+//            )
 
             if (isRun) {
                 dialogBinding.distanceInput.setText(
@@ -204,7 +233,8 @@ class HistoryFragment : Fragment() {
                         type,
                         existing?.id,
                         dialogBinding,
-                        dateForBackend
+                        dateForBackend,
+                        selectedDuration
                     )
 
                     if (valid) {
@@ -220,17 +250,17 @@ class HistoryFragment : Fragment() {
         type: String,
         existingId: Long?,
         dialogBinding: DialogEditActivityBinding,
-        selectedDate: String
+        selectedDate: String,
+        selectedDuration: Int
     ): Boolean {
         val isRun = type == "run"
         val date = selectedDate
-        val duration = dialogBinding.durationInput.text?.toString()?.trim()?.toIntOrNull()
+        val duration = selectedDuration
         val distance = if (isRun) dialogBinding.distanceInput.text?.toString()?.trim()?.toDoubleOrNull() else null
 
         val valid =
             isValidDate(date) &&
-                    duration != null &&
-                    duration > 0 &&
+                    duration in 1..1439 &&
                     (!isRun || (distance != null && distance > 0.0))
 
         if (!valid) {
@@ -249,7 +279,13 @@ class HistoryFragment : Fragment() {
 
 
 
-        val body = UpsertActivityRequest(type, date, if (isRun) distance else null, duration!!)
+        val body = UpsertActivityRequest(
+            type,
+            date,
+            if (isRun) distance else null,
+            duration
+        )
+
         setLoading(true)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -310,6 +346,86 @@ class HistoryFragment : Fragment() {
                 setLoading(false); toast(getString(R.string.delete_failed))
             }
         }
+    }
+
+    /**
+     * Converts total minutes into a readable hours/minutes string.
+     *
+     * Example:
+     * 450 minutes -> 7h 30m
+     */
+    private fun formatDuration(totalMinutes: Int): String {
+
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+
+        return getString(
+            R.string.duration_display_fmt,
+            hours,
+            minutes
+        )
+    }
+
+    /**
+     * Displays a scrollable duration picker.
+     *
+     * @param currentDuration Previously selected duration in minutes.
+     * @param onDurationSelected Callback returning the selected duration.
+     */
+    private fun showDurationPicker(
+        currentDuration: Int,
+        onDurationSelected: (Int) -> Unit
+    ) {
+
+        val pickerBinding =
+            DialogDurationPickerBinding.inflate(layoutInflater)
+
+        // Configure the hours picker.
+        pickerBinding.hoursPicker.apply {
+            minValue = 0
+            maxValue = 23
+            value = (currentDuration / 60).coerceIn(0, 23)
+            wrapSelectorWheel = false
+        }
+
+        // Configure the minutes picker.
+        pickerBinding.minutesPicker.apply {
+            minValue = 0
+            maxValue = 59
+            value = (currentDuration % 60).coerceIn(0, 59)
+            wrapSelectorWheel = true
+        }
+
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(pickerBinding.root)
+            .setPositiveButton(R.string.confirm, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        dialog.setOnShowListener {
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val hours = pickerBinding.hoursPicker.value
+                    val minutes = pickerBinding.minutesPicker.value
+
+                    val totalMinutes = (hours * 60) + minutes
+
+                    if (totalMinutes <= 0) {
+
+                        toast(getString(R.string.invalid_duration))
+
+                    } else {
+
+                        onDurationSelected(totalMinutes)
+
+                        dialog.dismiss()
+                    }
+                }
+        }
+
+        dialog.show()
     }
 
     private fun isValidDate(value: String): Boolean = try { LocalDate.parse(value); true } catch (_: Exception) { false }
