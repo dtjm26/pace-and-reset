@@ -35,12 +35,16 @@ Android app  ──(JWT)──►  .NET API  ──(JWT + callback URL)──►
 
 ## Run it
 
+Use **Python 3.15.3**, the version verified for this setup. Check
+`python3.15 --version` before creating the environment. If you already have
+an older `.venv`, keep it separate and create `.venv315` with Python 3.15.
+
 ```bash
 cd agent
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app:app --host 127.0.0.1 --port 8099
+python3.15 -m venv .venv315
+.venv315/bin/python -m pip install -r requirements.txt
+.venv315/bin/python -m pip check
+.venv315/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8099
 ```
 
 The API reaches it at `http://localhost:8099` (configurable via the `SleepAgent`
