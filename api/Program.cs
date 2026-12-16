@@ -71,6 +71,15 @@ builder.Services.AddHttpClient<ChatService>((sp, http) =>
 builder.Services.Configure<SleepAgentOptions>(
     builder.Configuration.GetSection(SleepAgentOptions.SectionName));
 
+// SleepAgentService talks to the local Python agent over a typed HttpClient
+// whose base address and timeout come from SleepAgentOptions.
+builder.Services.AddHttpClient<SleepAgentService>((sp, http) =>
+{
+    var opts = sp.GetRequiredService<IOptions<SleepAgentOptions>>().Value;
+    http.BaseAddress = new Uri(opts.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+});
+
 // OllamaChatProvider talks to the local Ollama server over a typed
 // HttpClient whose base address and timeout come from OllamaOptions.
 // ChatService uses IChatProvider so other AI providers can be added later.
