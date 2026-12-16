@@ -6,6 +6,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.paceandreset.app.R
 import com.paceandreset.app.databinding.ItemActivityBinding
 import com.paceandreset.app.net.ActivityDto
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Renders activities (runs and sleep) in History. Tapping a row invokes onClick
@@ -40,9 +43,15 @@ class ActivityAdapter(
         private val onClick: (ActivityDto) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        private val displayDateFormatter =
+            DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
         fun bind(item: ActivityDto) {
             val ctx = binding.root.context
-            binding.dateText.text = item.date
+            binding.dateText.text = try {
+                LocalDate.parse(item.date).format(displayDateFormatter)
+            } catch (e: Exception) {
+                item.date
+            }
             binding.root.setOnClickListener { onClick(item) }
 
             if (item.isRun) {
