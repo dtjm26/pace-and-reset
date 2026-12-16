@@ -64,7 +64,7 @@ public sealed class OllamaChatProvider : IChatProvider
         Stream: false,
         Think: false,
         Options: new OllamaGenerationOptions(
-            NumPredict: 200
+            NumPredict: 500 //Xin Xian: Increase limit to avoid truncated responses.
         ),
         Messages: new[]
         {
@@ -126,25 +126,22 @@ public sealed class OllamaChatProvider : IChatProvider
         }
     }
 
-    // qwen3 is a "thinking" model that may wrap private reasoning
-    // in <think>...</think>. Strip that so the user sees only the answer.
+    //Author: Xin Xian
+    //edited to remove the <think> tag from the response, since Ollama's thinking model sometimes omits the opening tag.
+    
+    // qwen3 is a "thinking" model. Its reasoning ends with </think>, but the
+    // opening <think> is often missing from the output (the chat template can
+    // supply it), so keep only what follows the last closing tag.
     private static string CleanReply(string raw)
     {
-        const string open = "<think>";
         const string close = "</think>";
 
-        var start = raw.IndexOf(
-            open,
-            StringComparison.OrdinalIgnoreCase);
-
-        var end = raw.IndexOf(
+        var end = raw.LastIndexOf(
             close,
             StringComparison.OrdinalIgnoreCase);
 
-        if (start >= 0 && end > start)
-            raw = raw.Remove(
-                start,
-                (end - start) + close.Length);
+        if (end >= 0)
+            raw = raw[(end + close.Length)..];
 
         return raw.Trim();
     }
