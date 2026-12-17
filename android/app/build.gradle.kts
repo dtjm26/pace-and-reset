@@ -77,4 +77,7 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // Markdown rendering for chatbot responses (TS-112)
+    implementation("io.noties.markwon:core:4.6.2")
 }

@@ -12,6 +12,7 @@ import com.paceandreset.app.databinding.FragmentAssistantBinding
 import com.paceandreset.app.net.ApiClient
 import com.paceandreset.app.net.ChatRequest
 import kotlinx.coroutines.launch
+import io.noties.markwon.Markwon
 
 /**
  * Assistant tab: type a wellness question, tap Send, see a reply from the local
@@ -25,6 +26,9 @@ class AssistantFragment : Fragment() {
     private val binding get() = _binding!!
     private lateinit var session: SessionStore
 
+    // TS-112: Markdown renderer for chatbot responses.
+    private lateinit var markwon: Markwon
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -32,12 +36,29 @@ class AssistantFragment : Fragment() {
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?
+    ) {
+        super.onViewCreated(view, savedInstanceState)
+
         session = SessionStore(requireContext())
+
+        // TS-112: Initialize Markdown renderer.
+        markwon = Markwon.create(requireContext())
+
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_sign_out) { AccountActions.signOut(this, session); true } else false
+            if (item.itemId == R.id.action_sign_out) {
+                AccountActions.signOut(this, session)
+                true
+            } else {
+                false
+            }
         }
-        binding.sendButton.setOnClickListener { send() }
+
+        binding.sendButton.setOnClickListener {
+            send()
+        }
     }
 
     override fun onDestroyView() {
@@ -61,7 +82,22 @@ class AssistantFragment : Fragment() {
                 when {
                     response.code() == 401 -> AccountActions.handleExpiredSession(this@AssistantFragment, session)
                     response.isSuccessful -> {
-                        binding.replyText.text = response.body()?.reply.orEmpty()
+
+                        // Retrieve the chatbot response.
+                        val reply = response.body()?.reply.orEmpty()
+
+                        // TS-112: Render Markdown instead of displaying raw syntax.
+                        markwon.setMarkdown(
+                            binding.replyText,
+                            reply
+                        )
+
+                        // Scroll to the beginning of the new response.
+                        binding.replyScroll.post {
+                            binding.replyScroll.scrollTo(0, 0)
+                        }
+
+                        // Clear the question after a successful response.
                         binding.questionInput.text?.clear()
                     }
                     else -> binding.replyText.text = getString(R.string.assistant_retry)
