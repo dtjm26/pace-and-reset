@@ -1,0 +1,92 @@
+# Author: Syahmul
+# Run the Pace and Reset application stack using Docker Compose.
+# - MySQL
+# - ASP.NET Core API
+
+name: pace-and-reset
+
+services:
+  # MySQL database
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+      MYSQL_DATABASE: pace_and_reset
+      MYSQL_USER: ${MYSQL_USER:-pace_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?required}
+
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/03_milestone2_activities.sql:/docker-entrypoint-initdb.d/03_milestone2_activities.sql:ro
+      - ./database/04_milestone3_chat.sql:/docker-entrypoint-initdb.d/04_milestone3_chat.sql:ro
+      - ./database/05_milestone4_goals.sql:/docker-entrypoint-initdb.d/05_milestone4_goals.sql:ro
+      - ./database/06_milestone6_sleep_agent.sql:/docker-entrypoint-initdb.d/06_milestone6_sleep_agent.sql:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysqladmin ping -h 127.0.0.1 -u root --silent'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # ASP.NET Core API
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+
+    image: pace-reset-api:local
+    restart: unless-stopped
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+
+      ConnectionStrings__MySql: "Server=mysql;Port=3306;Database=pace_and_reset;User ID=${MYSQL_USER:-pace_app};Password=${MYSQL_PASSWORD:?required};"
+
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?required}
+
+      # Ollama remains native on the host for now.
+      Ollama__BaseUrl: http://host.docker.internal:11434
+
+      SleepAgent__BaseUrl: http://sleep-agent:8099
+      SleepAgent__CallbackBaseUrl: http://api:8080
+
+    ports:
+      - "127.0.0.1:5273:8080"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Python FastAPI sleep-analysis agent.
+  sleep-agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+
+    image: pace-reset-agent:local
+    restart: unless-stopped
+
+    environment:
+      PYTHONUNBUFFERED: "1"
+
+      # The Ollama server currently runs natively on the host.
+      OLLAMA_URL: http://host.docker.internal:11434/api/chat
+
+    # No host port published.
+    # ASP.NET Core communicates through Docker's internal network.
+    expose:
+      - "8099"
+
+volumes:
+  mysql_data:
+    name: database_pace_and_reset_data

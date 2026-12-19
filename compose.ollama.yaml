@@ -1,0 +1,18 @@
+# Optional: Use Ollama as a service in Docker Compose.
+# Author: Syahmul
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+
+    volumes:
+      - ollama_models:/root/.ollama
+
+    # No host port published.
+    # Other containers can reach ollama:11434.
+    expose:
+      - "11434"
+
+volumes:
+  ollama_models:
