@@ -15,7 +15,6 @@ public sealed class FoodController : ControllerBase
 {
     private readonly FoodLogService _food;
 
-    // Author: Quek Xin Xian (With Claude)
     public FoodController(FoodLogService food) => _food = food;
 
     private long CurrentUserId =>

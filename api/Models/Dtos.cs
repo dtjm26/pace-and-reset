@@ -111,11 +111,10 @@ public sealed record SleepAnalysisResultDto(
 public sealed record ToolCallTraceDto(string Tool, string Arguments, string Result);
 
 // ---- Food log ----
-// Author: Quek Xin Xian
+// Author: Quek Xin Xian (With Claude)
 // The user types each food's calories (and optionally macros) when logging it.
 // mealType is one of breakfast | lunch | dinner | snack.
 
-// Author: Quek Xin Xian
 // POST /food and PUT /food/{id} body.
 public sealed record UpsertFoodLogRequest(
     [Required] DateOnly Date,
@@ -129,7 +128,7 @@ public sealed record UpsertFoodLogRequest(
     [Range(0, 1000)] decimal? CarbsG,
     [Range(0, 1000)] decimal? FatG);
 
-// Author: Quek Xin Xian
+
 // A single food entry returned to the app.
 public sealed record FoodLogDto(
     long Id,
@@ -143,7 +142,7 @@ public sealed record FoodLogDto(
     decimal? FatG,
     DateTime CreatedAt);
 
-// Author: Quek Xin Xian
+
 // Totals for one meal on one day. Missing macros count as 0.
 public sealed record MealTotalsDto(
     string MealType,
@@ -153,7 +152,7 @@ public sealed record MealTotalsDto(
     decimal FatG,
     int EntryCount);
 
-// Author: Quek Xin Xian
+
 // GET /food/summary?date= result: the day's totals plus a breakdown per meal
 // (only meals that have entries, in breakfast, lunch, dinner, snack order).
 public sealed record FoodDaySummaryDto(
