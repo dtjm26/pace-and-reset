@@ -34,3 +34,6 @@ agent/__pycache__/
 .DS_Store
 *.swp
 .vscode/
+
+#Backup files
+/backups/
