@@ -9,7 +9,7 @@ import com.paceandreset.app.data.SessionStore
 import com.paceandreset.app.databinding.ActivityMainBinding
 
 /**
- * Single host for the three persistent bottom tabs: Overview, History, and
+ * Single host for the four persistent bottom tabs: Overview, History, Food, and
  * Assistant. Each tab is a fragment that reuses the existing screen logic.
  * Switching tabs keeps each fragment instance so state (filters, typed question)
  * is preserved. Overview refreshes itself in onResume so it reflects record
@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
 
     private val overview by lazy { OverviewFragment() }
     private val history by lazy { HistoryFragment() }
+    private val food by lazy { FoodFragment() }
     private val assistant by lazy { AssistantFragment() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,9 +38,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         if (savedInstanceState == null) {
-            // Add all three once; show Overview first.
+            // Add all four once; show Overview first.
             supportFragmentManager.beginTransaction()
                 .add(R.id.fragmentContainer, assistant, TAG_ASSISTANT).hide(assistant)
+                .add(R.id.fragmentContainer, food, TAG_FOOD).hide(food)
                 .add(R.id.fragmentContainer, history, TAG_HISTORY).hide(history)
                 .add(R.id.fragmentContainer, overview, TAG_OVERVIEW)
                 .commit()
@@ -49,6 +51,7 @@ class MainActivity : AppCompatActivity() {
             val target = when (item.itemId) {
                 R.id.tab_overview -> overview
                 R.id.tab_history -> history
+                R.id.tab_food -> food
                 R.id.tab_assistant -> assistant
                 else -> return@setOnItemSelectedListener false
             }
@@ -59,7 +62,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun show(target: Fragment) {
         val tx = supportFragmentManager.beginTransaction()
-        for (f in listOf(overview, history, assistant)) {
+        for (f in listOf(overview, history, food, assistant)) {
             if (f === target) tx.show(f) else tx.hide(f)
         }
         tx.commit()
@@ -82,6 +85,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val TAG_OVERVIEW = "overview"
         private const val TAG_HISTORY = "history"
+        private const val TAG_FOOD = "food"
         private const val TAG_ASSISTANT = "assistant"
     }
 }

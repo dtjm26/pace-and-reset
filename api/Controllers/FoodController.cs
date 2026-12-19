@@ -4,7 +4,7 @@ using PaceAndReset.Api.Services;
 
 namespace PaceAndReset.Api.Controllers;
 
-// Author: Quek Xin Xian
+// Author: Quek Xin Xian (With Claude)
 // Food log: users record what they ate (calories + optional macros) and see daily
 // totals. Every action is scoped to the signed-in user via [RequireSession] +
 // CurrentUserId, so another user's entry looks like it does not exist (404).
@@ -15,13 +15,13 @@ public sealed class FoodController : ControllerBase
 {
     private readonly FoodLogService _food;
 
-    // Author: Quek Xin Xian
+    // Author: Quek Xin Xian (With Claude)
     public FoodController(FoodLogService food) => _food = food;
 
     private long CurrentUserId =>
         (long)HttpContext.Items[RequireSessionAttribute.UserIdItemKey]!;
 
-    // Author: Quek Xin Xian
+    
     // GET /food?date=YYYY-MM-DD           one day
     // GET /food?from=YYYY-MM-DD&to=...    inclusive range (either bound optional)
     // GET /food                           all entries
@@ -41,7 +41,7 @@ public sealed class FoodController : ControllerBase
         return Ok(items);
     }
 
-    // Author: Quek Xin Xian
+    
     // GET /food/summary?date=YYYY-MM-DD
     [HttpGet("summary")]
     public async Task<IActionResult> Summary([FromQuery] DateOnly? date, CancellationToken ct)
@@ -53,7 +53,7 @@ public sealed class FoodController : ControllerBase
         return Ok(summary);
     }
 
-    // Author: Quek Xin Xian
+    
     // GET /food/{id}
     [HttpGet("{id:long}")]
     public async Task<IActionResult> Get(long id, CancellationToken ct)
@@ -62,7 +62,7 @@ public sealed class FoodController : ControllerBase
         return item is null ? NotFound() : Ok(item);
     }
 
-    // Author: Quek Xin Xian
+    
     // POST /food  { date, mealType, foodName, serving?, calories, proteinG?, carbsG?, fatG? }
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] UpsertFoodLogRequest req, CancellationToken ct)
@@ -74,7 +74,7 @@ public sealed class FoodController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
     }
 
-    // Author: Quek Xin Xian
+    
     // PUT /food/{id}  (full update)
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(long id, [FromBody] UpsertFoodLogRequest req, CancellationToken ct)
@@ -86,7 +86,7 @@ public sealed class FoodController : ControllerBase
         return updated is null ? NotFound() : Ok(updated);
     }
 
-    // Author: Quek Xin Xian
+    
     // DELETE /food/{id}
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)

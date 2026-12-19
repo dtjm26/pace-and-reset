@@ -60,7 +60,7 @@ public sealed class SleepRecommendation
     public DateTime CreatedAt { get; set; }
 }
 
-// Author: Quek Xin Xian
+// Author: Quek Xin Xian (With Claude)
 // One row per food item a user logged. MealType is breakfast | lunch | dinner |
 // snack. Calories are required; macros (grams) are optional and null when unknown.
 public sealed class FoodLog
