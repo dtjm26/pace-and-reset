@@ -22,6 +22,8 @@ runs a bounded model/tool loop against the local Ollama model (qwen3:4b):
 
 Identity, access, and the database all stay on the .NET side. This service holds
 no credentials and talks only to localhost (Ollama + the API callback).
+
+Author: Syahmul
 """
 from __future__ import annotations
 
@@ -33,10 +35,19 @@ import httpx
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+import os
+
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("sleep-agent")
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+
+# Keep the existing native Ollama default for local development.
+# Docker Compose can override this with an environment variable.
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/chat"
+)
+
 MAX_TOOL_ROUNDS = 6          # hard cap on model<->tool round trips
 OLLAMA_TIMEOUT = 180.0       # seconds for a single model call
 API_TIMEOUT = 20.0           # seconds for a single tool callback
