@@ -66,6 +66,19 @@
                 android:src="@drawable/ic_chevron_right"
                 app:tint="@color/text_primary" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/calculatorLink"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/food_calorie_calculator"
+            android:textColor="@color/mint"
+            app:icon="@drawable/ic_open_in_new"
+            app:iconGravity="textEnd"
+            app:iconTint="@color/mint"
+            android:contentDescription="@string/food_calculator_external_desc"/>
+
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.recyclerview.widget.RecyclerView
