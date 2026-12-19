@@ -59,3 +59,21 @@ public sealed class SleepRecommendation
     public string? ToolTrace { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+// Author: Quek Xin Xian
+// One row per food item a user logged. MealType is breakfast | lunch | dinner |
+// snack. Calories are required; macros (grams) are optional and null when unknown.
+public sealed class FoodLog
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public DateTime LogDate { get; set; }
+    public string MealType { get; set; } = "";
+    public string FoodName { get; set; } = "";
+    public string? Serving { get; set; }
+    public int Calories { get; set; }
+    public decimal? ProteinG { get; set; }
+    public decimal? CarbsG { get; set; }
+    public decimal? FatG { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

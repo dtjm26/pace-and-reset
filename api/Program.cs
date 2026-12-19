@@ -26,6 +26,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<GoalService>();
 builder.Services.AddScoped<SleepService>();
+builder.Services.AddScoped<FoodLogService>();
 builder.Services.AddScoped<DemoSeeder>();
 
 // JWT config (issuer, audience, signing key, expiry). The signing key must come
