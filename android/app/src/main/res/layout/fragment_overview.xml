@@ -17,7 +17,8 @@
         app:title="@string/overview_title"
         app:titleCentered="false"
         app:titleTextColor="@color/text_primary"
-        app:menu="@menu/account_menu" />
+        app:menu="@menu/account_menu"
+        android:elevation="4dp"/>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"

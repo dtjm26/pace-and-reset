@@ -141,4 +141,11 @@
     <string name="duration_display_fmt">%1$dh %2$02dm</string>
     <string name="invalid_duration">Please select a duration greater than zero.</string>
     <string name="confirm">Confirm</string>
+
+    <!-- TS-119: Sleep Analysis UI -->
+    <string name="analyse_sleep_summary_title">Sleep analysis</string>
+    <string name="analyse_sleep_recommendation_title">Recommended action</string>
+    <string name="analyse_sleep_show_agent_details">View AI Agent Details ▼</string>
+    <string name="analyse_sleep_hide_agent_details">Hide AI Agent Details ▲</string>
+    <string name="analyse_sleep_target_invalid">Select a sleep target between 1 and 24 hours.</string>
 </resources>
