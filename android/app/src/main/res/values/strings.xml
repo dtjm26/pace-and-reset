@@ -186,4 +186,11 @@
     <string name="food_calculator_url" translatable="false">https://www.smartcalculator.sg/health/hawker-meal-calorie-calculator</string>
     <string name="food_no_browser">No browser app found</string>
     <string name="food_calculator_external_desc">Hawker meal calorie calculator, opens in your browser</string>
+
+    <!-- TS-119: Sleep Analysis UI -->
+    <string name="analyse_sleep_summary_title">Sleep analysis</string>
+    <string name="analyse_sleep_recommendation_title">Recommended action</string>
+    <string name="analyse_sleep_show_agent_details">View AI Agent Details ▼</string>
+    <string name="analyse_sleep_hide_agent_details">Hide AI Agent Details ▲</string>
+    <string name="analyse_sleep_target_invalid">Select a sleep target between 1 and 24 hours.</string>
 </resources>
