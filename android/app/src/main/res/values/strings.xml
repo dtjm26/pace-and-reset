@@ -141,4 +141,45 @@
     <string name="duration_display_fmt">%1$dh %2$02dm</string>
     <string name="invalid_duration">Please select a duration greater than zero.</string>
     <string name="confirm">Confirm</string>
+
+    <!-- Food log -->
+    <string name="tab_food">Food</string>
+    <string name="food_title">Food log</string>
+    <string name="food_prev_day">Previous day</string>
+    <string name="food_next_day">Next day</string>
+    <string name="food_pick_date">Choose a date</string>
+    <string name="food_today">Today</string>
+    <string name="food_yesterday">Yesterday</string>
+    <string name="food_total_calories">Total calories</string>
+    <string name="food_protein">Protein</string>
+    <string name="food_carbs">Carbs</string>
+    <string name="food_fat">Fat</string>
+    <string name="food_by_meal">By meal</string>
+    <string name="food_kcal_fmt">%1$d kcal</string>
+    <string name="food_grams_fmt">%1$.1f g</string>
+    <string name="food_macros_fmt">P %1$.1f g · C %2$.1f g · F %3$.1f g</string>
+    <string name="food_meal_name_count_fmt">%1$s · %2$s</string>
+    <string name="food_empty">Nothing logged for this day. Tap + to add food.</string>
+    <string name="food_add">Add food</string>
+    <string name="food_edit">Edit food</string>
+    <string name="food_meal">Meal</string>
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_dinner">Dinner</string>
+    <string name="meal_snack">Snack</string>
+    <string name="food_name">Food name</string>
+    <string name="food_serving">Serving (optional, e.g. 1 plate)</string>
+    <string name="food_calories">Calories (kcal)</string>
+    <string name="food_macros_optional">Macros in grams (optional)</string>
+    <string name="food_error_name_required">Enter a food name.</string>
+    <string name="food_error_name_too_long">Food name must be 200 characters or fewer.</string>
+    <string name="food_error_serving_too_long">Serving must be 100 characters or fewer.</string>
+    <string name="food_error_calories">Enter calories between 0 and 10,000.</string>
+    <string name="food_error_grams">0–1,000 g</string>
+    <string name="food_load_failed">Could not load your food log.</string>
+    <string name="food_save_failed">Could not save the food entry.</string>
+    <string name="food_save_failed_fmt">Could not save: %1$s</string>
+    <string name="food_saved">Food saved</string>
+    <string name="food_deleted">Food deleted</string>
+    <string name="food_delete_title">Delete this food entry?</string>
 </resources>

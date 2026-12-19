@@ -106,3 +106,65 @@ data class SleepAnalysisResultDto(
     val toolCalls: List<ToolCallTraceDto>,
     val model: String
 )
+
+/**
+ * Food log. mealType is one of breakfast | lunch | dinner | snack.
+ * The API omits null fields from its JSON, so every optional field defaults to null.
+ */
+
+// Author: Quek Xin Xian (With Claude)
+/** POST /food and PUT /food/{id} body. Macros are grams. */
+@JsonClass(generateAdapter = true)
+data class UpsertFoodLogRequest(
+    val date: String,          // "YYYY-MM-DD"
+    val mealType: String,
+    val foodName: String,      // 1–200 chars
+    val serving: String? = null,   // ≤100 chars, e.g. "1 plate"
+    val calories: Int,         // 0–10000
+    val proteinG: Double? = null,  // 0–1000
+    val carbsG: Double? = null,    // 0–1000
+    val fatG: Double? = null       // 0–1000
+)
+
+// Author: Quek Xin Xian (With Claude)
+/** One food entry returned by the API. */
+@JsonClass(generateAdapter = true)
+data class FoodLogDto(
+    val id: Long,
+    val date: String,          // "YYYY-MM-DD"
+    val mealType: String,
+    val foodName: String,
+    val serving: String? = null,
+    val calories: Int,
+    val proteinG: Double? = null,
+    val carbsG: Double? = null,
+    val fatG: Double? = null,
+    val createdAt: String? = null
+)
+
+// Author: Quek Xin Xian (With Claude)
+/** Totals for one meal on one day. Missing macros count as 0. */
+@JsonClass(generateAdapter = true)
+data class MealTotalsDto(
+    val mealType: String,
+    val calories: Int,
+    val proteinG: Double,
+    val carbsG: Double,
+    val fatG: Double,
+    val entryCount: Int
+)
+
+// Author: Quek Xin Xian (With Claude)
+/**
+ * GET /food/summary result. meals only includes meals with entries, ordered
+ * breakfast, lunch, dinner, snack. An empty day returns zeros and no meals.
+ */
+@JsonClass(generateAdapter = true)
+data class FoodDaySummaryDto(
+    val date: String,
+    val totalCalories: Int,
+    val totalProteinG: Double,
+    val totalCarbsG: Double,
+    val totalFatG: Double,
+    val meals: List<MealTotalsDto> = emptyList()
+)
