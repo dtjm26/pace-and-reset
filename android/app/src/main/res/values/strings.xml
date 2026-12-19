@@ -182,4 +182,8 @@
     <string name="food_saved">Food saved</string>
     <string name="food_deleted">Food deleted</string>
     <string name="food_delete_title">Delete this food entry?</string>
+    <string name="food_calorie_calculator">Hawker meal calorie calculator</string>
+    <string name="food_calculator_url" translatable="false">https://www.smartcalculator.sg/health/hawker-meal-calorie-calculator</string>
+    <string name="food_no_browser">No browser app found</string>
+    <string name="food_calculator_external_desc">Hawker meal calorie calculator, opens in your browser</string>
 </resources>

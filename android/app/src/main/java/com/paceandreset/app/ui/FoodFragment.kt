@@ -1,6 +1,9 @@
 package com.paceandreset.app.ui
 
 import android.app.DatePickerDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -79,6 +82,14 @@ class FoodFragment : Fragment() {
         binding.nextDayButton.setOnClickListener { changeDate(selectedDate.plusDays(1)) }
         binding.dateText.setOnClickListener { showDatePicker() }
         binding.addFab.setOnClickListener { showEditDialog(existing = null) }
+        binding.calculatorLink.setOnClickListener {
+            val url = getString(R.string.food_calculator_url)
+            try{
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(requireContext(), R.string.food_no_browser, Toast.LENGTH_SHORT).show()
+            }
+        }
 
         updateDateHeader()
         loadDay()
