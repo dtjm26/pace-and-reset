@@ -4,7 +4,7 @@ using PaceAndReset.Api.Models;
 
 namespace PaceAndReset.Api.Services;
 
-// Author: Quek Xin Xian
+// Author: Quek Xin Xian (With Claude)
 // CRUD and daily totals for food log entries. Every query is scoped to a user id
 // so one user can never read, update, or delete another user's entries. Update
 // and delete report whether a row was affected, which the controller turns into
@@ -13,7 +13,7 @@ public sealed class FoodLogService
 {
     private readonly Db _db;
 
-    // Author: Quek Xin Xian
+    
     public FoodLogService(Db db) => _db = db;
 
     // Order meals appear in the daily summary.
@@ -27,7 +27,7 @@ public sealed class FoodLogService
         FROM food_logs
         """;
 
-    // Author: Quek Xin Xian
+    
     // Entries between from and to (inclusive). Either bound may be null (open).
     // Newest day first; within a day, in meal order then newest first.
     public async Task<IReadOnlyList<FoodLogDto>> ListForUserAsync(
@@ -54,7 +54,7 @@ public sealed class FoodLogService
         return rows.Select(ToDto).ToList();
     }
 
-    // Author: Quek Xin Xian
+    
     public async Task<FoodLogDto?> GetForUserAsync(long userId, long id, CancellationToken ct)
     {
         using var conn = await _db.OpenAsync(ct);
@@ -65,7 +65,7 @@ public sealed class FoodLogService
         return row is null ? null : ToDto(row);
     }
 
-    // Author: Quek Xin Xian
+    
     public async Task<FoodLogDto> CreateAsync(long userId, UpsertFoodLogRequest req, CancellationToken ct)
     {
         using var conn = await _db.OpenAsync(ct);
@@ -86,7 +86,7 @@ public sealed class FoodLogService
         return ToDto(created);
     }
 
-    // Author: Quek Xin Xian
+    
     // Returns the updated entry, or null if no entry with that id belongs to the user.
     public async Task<FoodLogDto?> UpdateAsync(long userId, long id, UpsertFoodLogRequest req, CancellationToken ct)
     {
@@ -115,7 +115,7 @@ public sealed class FoodLogService
         return ToDto(updated);
     }
 
-    // Author: Quek Xin Xian
+    
     // Returns true if an entry owned by the user was deleted.
     public async Task<bool> DeleteAsync(long userId, long id, CancellationToken ct)
     {
@@ -127,7 +127,7 @@ public sealed class FoodLogService
         return affected > 0;
     }
 
-    // Author: Quek Xin Xian
+    
     // Totals for one day, overall and per meal. A day with no entries returns
     // zeros and an empty meal list. Missing macros count as 0.
     public async Task<FoodDaySummaryDto> GetDaySummaryAsync(long userId, DateOnly date, CancellationToken ct)
@@ -162,7 +162,7 @@ public sealed class FoodLogService
             meals);
     }
 
-    // Author: Quek Xin Xian
+    
     // Raw per-meal row from the summary query. MySQL returns SUM/COUNT as 64-bit
     // values, so this is mapped first and converted to MealTotalsDto afterwards.
     private sealed class MealTotalsRow
@@ -175,7 +175,7 @@ public sealed class FoodLogService
         public long EntryCount { get; set; }
     }
 
-    // Author: Quek Xin Xian
+    
     // Shared insert/update parameters; trims text and stores a blank serving as null.
     private static object Params(long userId, UpsertFoodLogRequest req) => new
     {
@@ -190,7 +190,7 @@ public sealed class FoodLogService
         req.FatG,
     };
 
-    // Author: Quek Xin Xian
+    
     private static FoodLogDto ToDto(FoodLog f) => new(
         f.Id,
         DateOnly.FromDateTime(f.LogDate),
