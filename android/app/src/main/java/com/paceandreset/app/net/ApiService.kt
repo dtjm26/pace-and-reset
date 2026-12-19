@@ -81,4 +81,52 @@ interface ApiService {
     suspend fun analyseSleep(
         @Header("Authorization") bearer: String
     ): Response<SleepAnalysisResultDto>
+
+    // Food log. Dates are "YYYY-MM-DD".
+
+    // Author: Quek Xin Xian (With Claude)
+    /** Pass date for one day, or from/to for an inclusive range; all null = every entry. */
+    @GET("food")
+    suspend fun listFood(
+        @Header("Authorization") bearer: String,
+        @Query("date") date: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null
+    ): Response<List<FoodLogDto>>
+
+    // Author: Quek Xin Xian (With Claude)
+    @GET("food/{id}")
+    suspend fun getFood(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long
+    ): Response<FoodLogDto>
+
+    // Author: Quek Xin Xian (With Claude)
+    @POST("food")
+    suspend fun createFood(
+        @Header("Authorization") bearer: String,
+        @Body body: UpsertFoodLogRequest
+    ): Response<FoodLogDto>
+
+    // Author: Quek Xin Xian (With Claude)
+    @PUT("food/{id}")
+    suspend fun updateFood(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long,
+        @Body body: UpsertFoodLogRequest
+    ): Response<FoodLogDto>
+
+    // Author: Quek Xin Xian (With Claude)
+    @DELETE("food/{id}")
+    suspend fun deleteFood(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long
+    ): Response<Unit>
+
+    // Author: Quek Xin Xian (With Claude)
+    @GET("food/summary")
+    suspend fun getFoodSummary(
+        @Header("Authorization") bearer: String,
+        @Query("date") date: String
+    ): Response<FoodDaySummaryDto>
 }
