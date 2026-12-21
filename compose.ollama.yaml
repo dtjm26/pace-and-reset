@@ -14,13 +14,45 @@ services:
     expose:
       - "11434"
 
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  # One-time model initialization
+  ollama-init:
+    image: ollama/ollama:latest
+    restart: "no"
+
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+
+    entrypoint: ["ollama"]
+    command: ["pull", "qwen3:1.7b"]
+
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  # ASP.NET Core API
   api:
     environment:
       Ollama__BaseUrl: http://ollama:11434
 
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+
+  # FastAPI sleep agent
   sleep-agent:
     environment:
       OLLAMA_URL: http://ollama:11434/api/chat
+
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
 
 volumes:
   ollama_models:
