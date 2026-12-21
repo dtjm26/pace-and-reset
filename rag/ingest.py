@@ -483,9 +483,18 @@ def ingest_pdf(collection, pdf_path):
     # Step 2: Prepare section-aware chunks.
     for section_number, section in enumerate(sections, start=1):
 
+        # ---------------------------------------------------------
+        # EXCLUDE NON-INSTRUCTIONAL SECTIONS
         # Exclude example chatbot answers from the knowledge base.
         # These examples are for demonstration, not source guidance.
-        if section["section"] == "Example prompt answer":
+        # ---------------------------------------------------------
+        EXCLUDED_SECTIONS = {
+            "Example prompt answer",
+            "References and data provenance",
+            "Source and scope",
+        }
+
+        if section["section"] in EXCLUDED_SECTIONS:
             continue
 
         # Include the section heading in the embedded text.
