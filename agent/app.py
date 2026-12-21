@@ -32,11 +32,18 @@ from typing import Any, Optional
 import httpx
 from fastapi import FastAPI
 from pydantic import BaseModel
+import os
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("sleep-agent")
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# Allow Docker Compose to override the Ollama endpoint.
+# Keep localhost as the default for native development.
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/chat"
+)
+
 MAX_TOOL_ROUNDS = 6          # hard cap on model<->tool round trips
 OLLAMA_TIMEOUT = 180.0       # seconds for a single model call
 API_TIMEOUT = 20.0           # seconds for a single tool callback

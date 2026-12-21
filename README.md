@@ -93,3 +93,11 @@ ollama pull qwen3:1.7b
 - Add configurable thinking mode and generation limits.
 - Benchmark performance under consistent test conditions.
 - Consider OpenRouter as an optional hosted inference provider.
+
+## Docker Development
+
+Pace & Reset supports a cross-platform Docker Compose development environment for Linux ARM64 and AMD64.
+
+The setup includes MySQL, ASP.NET Core, FastAPI and optional containerized Ollama.
+
+See the [Docker Development Setup](docs/docker-setup.md) guide for installation, configuration, startup, shutdown and troubleshooting.
