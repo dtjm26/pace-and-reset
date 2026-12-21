@@ -6,12 +6,12 @@ Pace & Reset supports a Docker Compose development environment for Windows ARM64
 
 The application consists of separate services:
 
-| Service | Technology | Purpose |
-|---|---|---|
-| `mysql` | MySQL 8.4 | Persistent application database |
-| `api` | ASP.NET Core .NET 10 | REST API, authentication and business logic |
-| `sleep-agent` | FastAPI / Python 3.15 | AI sleep-analysis agent |
-| `ollama` | Ollama | Optional containerized LLM inference |
+| Service       | Technology            | Purpose                                     |
+| ------------- | --------------------- | ------------------------------------------- |
+| `mysql`       | MySQL 8.4             | Persistent application database             |
+| `api`         | ASP.NET Core .NET 10  | REST API, authentication and business logic |
+| `sleep-agent` | FastAPI / Python 3.15 | AI sleep-analysis agent                     |
+| `ollama`      | Ollama                | Optional containerized LLM inference        |
 
 The Android application runs separately on an emulator or physical device.
 
@@ -50,32 +50,77 @@ ASP.NET Core and FastAPI connect to native Ollama through `host.docker.internal`
 
 This mode is recommended when native Ollama provides better hardware acceleration.
 
-## Full-Docker mode
+## Full-Docker Mode — Automatic Ollama Setup
 
-Start the complete backend:
+Full-Docker mode runs MySQL, ASP.NET Core, FastAPI and Ollama together using Docker Compose. No separate Ollama installation is required.
+
+### Start the application
+
+From the repository root:
 
 ```bash
 docker compose -f compose.yaml -f compose.ollama.yaml up -d --build
 ```
 
-For first-time model provisioning:
+On the first startup, Docker automatically:
+
+1. Starts the Ollama server.
+2. Waits for Ollama to become healthy.
+3. Downloads the required `qwen3:1.7b` model.
+4. Starts the dependent application services after model provisioning succeeds.
+
+The initial download requires internet access and may take several minutes.
+
+### Verify startup
+
+Check the containers:
 
 ```bash
-docker compose -f compose.yaml -f compose.ollama.yaml exec ollama ollama pull qwen3:1.7b
+docker compose -f compose.yaml -f compose.ollama.yaml ps -a
 ```
 
-The model is stored in a persistent Docker named volume.
+The expected states are:
 
-The model must be available before AI requests can succeed.
+| Service      | Expected state    |
+| ------------ | ----------------- |
+| MySQL        | Running (healthy) |
+| ASP.NET Core | Running           |
+| FastAPI      | Running           |
+| Ollama       | Running (healthy) |
+| Ollama Init  | Exited (0)        |
+
+**Note:** `ollama-init` is a temporary setup service. Its `Exited (0)` status means model provisioning completed successfully. It is normal for this container to remain visible in Docker Desktop.
+
+### Verify the installed model
+
+```bash
+docker compose -f compose.yaml -f compose.ollama.yaml exec ollama ollama list
+```
+
+The output should include `qwen3:1.7b`.
+
+The model is stored in a persistent Docker volume and is reused across container restarts. It does not need to be downloaded manually.
+
+### Troubleshooting model initialization
+
+If the AI Assistant cannot connect to Ollama, inspect the initialization logs:
+
+```bash
+docker compose -f compose.yaml -f compose.ollama.yaml logs ollama-init
+```
+
+Check that the model was downloaded successfully and that the Ollama container is running.
+
+If provisioning fails, resolve the reported error and rerun the Full-Docker startup command.
 
 ## Service access
 
-| Service | Host access |
-|---|---|
-| ASP.NET Core | `http://127.0.0.1:5273` |
-| MySQL Workbench | `127.0.0.1:3307` |
-| FastAPI | Internal Docker network only |
-| Docker Ollama | Internal Docker network only |
+| Service         | Host access                  |
+| --------------- | ---------------------------- |
+| ASP.NET Core    | `http://127.0.0.1:5273`      |
+| MySQL Workbench | `127.0.0.1:3307`             |
+| FastAPI         | Internal Docker network only |
+| Docker Ollama   | Internal Docker network only |
 
 MySQL Workbench should use Standard TCP/IP with host `127.0.0.1`, port `3307`, and the configured application credentials.
 
