@@ -13,18 +13,35 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
+# ---------------------------------------------------------
+# INSTALL SLEEP AGENT AND RAG DEPENDENCIES
+# Original Sleep Agent: Syahmul
+# RAG integration: Nurulhafizah Haron
+# ---------------------------------------------------------
 # Copy dependency definitions first for build caching.
-COPY requirements.txt ./
+COPY agent/requirements.txt ./agent-requirements.txt
+COPY rag/requirements.txt ./rag-requirements.txt
 
 # Install pinned Python dependencies.
 # Prefer binary wheels rather than compiling native packages.
 RUN python -m pip install \
     --no-cache-dir \
     --only-binary=:all: \
-    -r requirements.txt
+    -r agent-requirements.txt \
+    -r rag-requirements.txt
 
+
+# ---------------------------------------------------------
+# COPY APPLICATION CODE
+# Original Sleep Agent: Syahmul
+# RAG integration: Nurulhafizah Haron
+# ---------------------------------------------------------
 # Copy the FastAPI application.
-COPY app.py ./
+# Keep the existing Sleep Agent as the main application.
+COPY agent/app.py ./app.py
+
+# Include the RAG package for semantic retrieval.
+COPY rag/ ./rag/
 
 # Run as a non-root user.
 RUN useradd --create-home --uid 10001 appuser

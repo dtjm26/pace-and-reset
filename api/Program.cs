@@ -81,6 +81,22 @@ builder.Services.AddHttpClient<SleepAgentService>((sp, http) =>
     http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
 });
 
+// ---------------------------------------------------------
+// RAG RETRIEVAL SERVICE REGISTRATION
+// Author: Nurulhafizah Haron
+//
+// Connects the .NET chatbot to the FastAPI RAG endpoint.
+// ---------------------------------------------------------
+builder.Services.AddHttpClient<RagRetrievalService>(http =>
+{
+    http.BaseAddress = new Uri(
+        builder.Configuration["Rag:BaseUrl"]
+        ?? "http://sleep-agent:8099"
+    );
+
+    http.Timeout = TimeSpan.FromSeconds(30);
+});
+
 // OllamaChatProvider talks to the local Ollama server over a typed
 // HttpClient whose base address and timeout come from OllamaOptions.
 // ChatService uses IChatProvider so other AI providers can be added later.

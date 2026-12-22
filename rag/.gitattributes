@@ -1,0 +1,3 @@
+# Author: Nurulhafizah Haron
+# Treat all RAG knowledge PDFs as binary files.
+documents/*.pdf binary

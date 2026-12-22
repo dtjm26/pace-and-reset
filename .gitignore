@@ -38,3 +38,7 @@ agent/__pycache__/
 
 #Backup files
 /backups/
+
+# ChromaDB recovery backup
+# Author: Nurulhafizah Haron
+/rag_chroma_backup/

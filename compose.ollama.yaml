@@ -36,6 +36,24 @@ services:
       ollama:
         condition: service_healthy
 
+  # ---------------------------------------------------------
+  # RAG EMBEDDING MODEL INITIALIZATION
+  # Author: Nurulhafizah Haron
+  # ---------------------------------------------------------
+  ollama-rag-init:
+    image: ollama/ollama:latest
+    restart: "no"
+
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+
+    entrypoint: ["ollama"]
+    command: ["pull", "nomic-embed-text:latest"]
+
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   # ASP.NET Core API
   api:
     environment:
@@ -50,8 +68,15 @@ services:
     environment:
       OLLAMA_URL: http://ollama:11434/api/chat
 
+      # RAG embedding model
+      # Author: Nurulhafizah Haron
+      OLLAMA_EMBED_URL: http://ollama:11434/api/embed
+
     depends_on:
       ollama-init:
+        condition: service_completed_successfully
+
+      ollama-rag-init:
         condition: service_completed_successfully
 
 volumes:
