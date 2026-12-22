@@ -50,6 +50,16 @@ API_TIMEOUT = 20.0           # seconds for a single tool callback
 
 app = FastAPI(title="Pace & Reset Sleep Agent")
 
+# ---------------------------------------------------------
+# RAG ROUTER INTEGRATION
+# Author: Nurulhafizah Haron
+#
+# Register RAG retrieval alongside the existing Sleep
+# Analysis endpoints without changing their behaviour.
+# ---------------------------------------------------------
+from rag.router import router as rag_router
+
+app.include_router(rag_router)
 
 # ---- request/response contract with the .NET API ----
 

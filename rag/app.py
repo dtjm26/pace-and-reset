@@ -10,7 +10,8 @@
 
 from fastapi import FastAPI
 
-from router import router as rag_router
+# Import the RAG router using the package structure.
+from .router import router as rag_router
 
 
 # ---------------------------------------------------------

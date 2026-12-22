@@ -71,8 +71,10 @@ services:
   # Python FastAPI sleep-analysis agent.
   sleep-agent:
     build:
-      context: ./agent
-      dockerfile: Dockerfile
+      # Use the repository root so Docker can access
+      # both the existing agent and the new RAG package.
+      context: .
+      dockerfile: agent/Dockerfile
 
     image: pace-reset-agent:local
     restart: unless-stopped
@@ -83,11 +85,46 @@ services:
       # The Ollama server currently runs natively on the host.
       OLLAMA_URL: http://host.docker.internal:11434/api/chat
 
+      # ---------------------------------------------------------
+      # RAG CONFIGURATION
+      # Author: Nurulhafizah Haron
+      # ---------------------------------------------------------
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      CHROMA_COLLECTION: running_knowledge
+
+      EMBEDDING_MODEL: nomic-embed-text:latest
+
+      # Use native Ollama on Windows for this configuration.
+      OLLAMA_EMBED_URL: http://host.docker.internal:11434/api/embed
+
     # No host port published.
     # ASP.NET Core communicates through Docker's internal network.
     expose:
       - "8099"
 
+  # ---------------------------------------------------------
+  # ChromaDB - RAG Vector Database
+  # Author: Nurulhafizah Haron
+  # ---------------------------------------------------------
+  chroma:
+    image: chromadb/chroma:latest
+    restart: unless-stopped
+
+    # ChromaDB listens on port 8000 inside Docker.
+    expose:
+      - "8000"
+
+    volumes:
+      # Current Chroma image persists data under /data.
+      - chroma_data:/data
+
 volumes:
   mysql_data:
     name: database_pace_and_reset_data
+
+  # Author: Nurulhafizah Haron
+  # Reuse the existing ChromaDB volume.
+  chroma_data:
+    external: true
+    name: pace_and_reset_chroma_data

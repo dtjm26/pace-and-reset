@@ -15,7 +15,8 @@ import logging
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from retrieval import (
+# Import retrieval functions from the RAG package.
+from .retrieval import (
     connect_to_chromadb,
     retrieve_context
 )
