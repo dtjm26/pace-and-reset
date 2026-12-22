@@ -11,6 +11,7 @@ from pypdf import PdfReader
 
 import re
 
+import argparse
 
 # ---------------------------------------------------------
 # CONFIGURATION
@@ -586,12 +587,51 @@ def main():
 
     # ---------------------------------------------------------
     # SELECT PDF DOCUMENTS FOR INGESTION
+    # Supports full ingestion or one selected document.
     # ---------------------------------------------------------
-    # Process only the three new nutrition documents.
-    # This preserves the existing running-guide vectors.
-    pdf_files = sorted(
-        DOCUMENTS_DIR.glob("0[678]_*.pdf")
+
+    parser = argparse.ArgumentParser(
+        description="Ingest Pace & Reset RAG knowledge documents."
     )
+
+    selection = parser.add_mutually_exclusive_group(required=True)
+
+    selection.add_argument(
+        "--all",
+        action="store_true",
+        help="Ingest all configured PDF documents."
+    )
+
+    selection.add_argument(
+        "--file",
+        type=str,
+        help="Ingest one PDF document by filename."
+    )
+
+    args = parser.parse_args()
+
+    if args.all:
+        pdf_files = sorted(
+            DOCUMENTS_DIR.glob("*.pdf")
+        )
+    else:
+        selected_file = Path(args.file)
+
+        if selected_file.name != args.file:
+            parser.error("--file must be a filename, not a path.")
+
+        pdf_files = [DOCUMENTS_DIR / selected_file.name]
+
+        if not pdf_files[0].is_file():
+            parser.error(
+                f"PDF not found: {selected_file.name}"
+            )
+
+    for pdf_path in pdf_files:
+        if pdf_path.name not in DOCUMENT_HEADINGS:
+            parser.error(
+                f"No heading configuration for {pdf_path.name}"
+            )
 
     if not pdf_files:
         raise FileNotFoundError(
