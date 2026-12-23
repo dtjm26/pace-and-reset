@@ -78,13 +78,20 @@ class MainActivity : AppCompatActivity() {
         tx.commit()
     }
 
-    /** Called by HistoryFragment after a create/edit/delete so Overview is fresh. */
+    /** Called by History and Food after a create/edit/delete so Overview is fresh. */
     fun refreshOverview() = overview.reload()
 
     /** Lets Overview's "Log activity" button jump to the History tab + add flow. */
     fun openLogActivity() {
         binding.bottomNav.selectedItemId = R.id.tab_history
         history.openAddFlow()
+    }
+
+    // Author: Quek Xin Xian (With Claude)
+    /** Lets Overview's food card open the Food tab on today. */
+    fun openFoodToday() {
+        binding.bottomNav.selectedItemId = R.id.tab_food
+        food.showToday()
     }
 
     private fun goToLogin() {

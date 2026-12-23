@@ -460,6 +460,7 @@ Runs and sleep show how you train and recover. Food adds what you eat.
 - Edit and delete entries, with a confirmation before deleting
 - Move between days; future dates are blocked
 - See totals for the day and for each meal
+- See today's calories on Overview; tap to open the food log
 
 ---
 

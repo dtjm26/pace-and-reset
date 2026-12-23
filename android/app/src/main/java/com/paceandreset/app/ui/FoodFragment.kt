@@ -141,6 +141,12 @@ class FoodFragment : Fragment() {
     }
 
     // Author: Quek Xin Xian (With Claude)
+    /** Public so Overview's food card can open this tab on today. */
+    fun showToday() {
+        if (_binding != null) changeDate(LocalDate.now())
+    }
+
+    // Author: Quek Xin Xian (With Claude)
     /** Moves to another day (never past today) and reloads. */
     private fun changeDate(date: LocalDate) {
         val today = LocalDate.now()
@@ -364,6 +370,7 @@ class FoodFragment : Fragment() {
                         toast(getString(R.string.food_saved))
                         // Jump to the entry's day so the user sees what they saved.
                         changeDate(LocalDate.parse(body.date))
+                        (activity as? MainActivity)?.refreshOverview()
                     }
                     else -> {
                         setLoading(false)
@@ -406,6 +413,7 @@ class FoodFragment : Fragment() {
                     response.isSuccessful -> {
                         toast(getString(R.string.food_deleted))
                         loadDay()
+                        (activity as? MainActivity)?.refreshOverview()
                     }
                     else -> { setLoading(false); toast(getString(R.string.delete_failed)) }
                 }
