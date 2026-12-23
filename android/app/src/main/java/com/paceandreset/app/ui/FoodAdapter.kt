@@ -1,5 +1,6 @@
 package com.paceandreset.app.ui
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -27,7 +28,7 @@ class FoodAdapter(
     // Author: Quek Xin Xian (With Claude)
     /** One row in the list. */
     sealed class Row {
-        data class Summary(val summary: FoodDaySummaryDto) : Row()
+        data class Summary(val summary: FoodDaySummaryDto, val entries: List<FoodLogDto>) : Row()
         data class Header(val mealType: String) : Row()
         data class Entry(val item: FoodLogDto) : Row()
         object Empty : Row()
@@ -38,7 +39,7 @@ class FoodAdapter(
     // Author: Quek Xin Xian (With Claude)
     /** Rebuilds the rows for one day from its summary and entries. */
     fun submit(summary: FoodDaySummaryDto, entries: List<FoodLogDto>) {
-        val newRows = mutableListOf<Row>(Row.Summary(summary))
+        val newRows = mutableListOf<Row>(Row.Summary(summary, entries))
         if (entries.isEmpty()) {
             newRows += Row.Empty
         } else {
@@ -77,7 +78,7 @@ class FoodAdapter(
     // Author: Quek Xin Xian (With Claude)
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row = rows[position]) {
-            is Row.Summary -> (holder as SummaryViewHolder).bind(row.summary)
+            is Row.Summary -> (holder as SummaryViewHolder).bind(row.summary, row.entries)
             is Row.Header -> (holder as HeaderViewHolder).bind(row.mealType)
             is Row.Entry -> (holder as EntryViewHolder).bind(row.item)
             Row.Empty -> Unit
@@ -87,18 +88,21 @@ class FoodAdapter(
     override fun getItemCount(): Int = rows.size
 
     // Author: Quek Xin Xian (With Claude)
-    /** Day totals plus a line per meal that has entries. */
+    /**
+     * Day totals plus a line per meal that has entries. The API sums missing
+     * macros as 0, so the entries are used to tell "not recorded" from a real 0.
+     */
     class SummaryViewHolder(
         private val binding: ItemFoodSummaryBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
         // Author: Quek Xin Xian (With Claude)
-        fun bind(summary: FoodDaySummaryDto) {
+        fun bind(summary: FoodDaySummaryDto, entries: List<FoodLogDto>) {
             val ctx = binding.root.context
             binding.totalCaloriesText.text = ctx.getString(R.string.food_kcal_fmt, summary.totalCalories)
-            binding.proteinText.text = ctx.getString(R.string.food_grams_fmt, summary.totalProteinG)
-            binding.carbsText.text = ctx.getString(R.string.food_grams_fmt, summary.totalCarbsG)
-            binding.fatText.text = ctx.getString(R.string.food_grams_fmt, summary.totalFatG)
+            binding.proteinText.text = grams(ctx, summary.totalProteinG, entries.any { it.proteinG != null })
+            binding.carbsText.text = grams(ctx, summary.totalCarbsG, entries.any { it.carbsG != null })
+            binding.fatText.text = grams(ctx, summary.totalFatG, entries.any { it.fatG != null })
 
             binding.mealsContainer.removeAllViews()
             binding.mealsSection.visibility = if (summary.meals.isEmpty()) View.GONE else View.VISIBLE
@@ -111,12 +115,23 @@ class FoodAdapter(
                 line.mealNameText.text = ctx.getString(
                     R.string.food_meal_name_count_fmt, ctx.getString(MealLabels.labelRes(meal.mealType)), count
                 )
-                line.mealMacrosText.text =
-                    ctx.getString(R.string.food_macros_fmt, meal.proteinG, meal.carbsG, meal.fatG)
+                val mealEntries = entries.filter { it.mealType == meal.mealType }
+                line.mealMacrosText.text = ctx.getString(
+                    R.string.food_macros_fmt,
+                    grams(ctx, meal.proteinG, mealEntries.any { it.proteinG != null }),
+                    grams(ctx, meal.carbsG, mealEntries.any { it.carbsG != null }),
+                    grams(ctx, meal.fatG, mealEntries.any { it.fatG != null })
+                )
                 line.mealCaloriesText.text = ctx.getString(R.string.food_kcal_fmt, meal.calories)
                 binding.mealsContainer.addView(line.root)
             }
         }
+
+        // Author: Quek Xin Xian (With Claude)
+        /** "12.5 g", or a dash when no entry recorded this macro. */
+        private fun grams(ctx: Context, total: Double, recorded: Boolean): String =
+            if (recorded) ctx.getString(R.string.food_grams_fmt, total)
+            else ctx.getString(R.string.food_grams_unknown)
     }
 
     // Author: Quek Xin Xian (With Claude)

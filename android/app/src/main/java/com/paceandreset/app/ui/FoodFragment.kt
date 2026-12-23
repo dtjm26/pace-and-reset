@@ -20,6 +20,7 @@ import com.paceandreset.app.data.SessionStore
 import com.paceandreset.app.databinding.DialogEditFoodBinding
 import com.paceandreset.app.databinding.FragmentFoodBinding
 import com.paceandreset.app.net.ApiClient
+import com.paceandreset.app.net.FoodDaySummaryDto
 import com.paceandreset.app.net.FoodLogDto
 import com.paceandreset.app.net.UpsertFoodLogRequest
 import kotlinx.coroutines.CancellationException
@@ -52,6 +53,9 @@ class FoodFragment : Fragment() {
     private val adapter = FoodAdapter(onClick = { showEditDialog(it) })
 
     private var selectedDate: LocalDate = LocalDate.now()
+
+    // The date that counted as "today" when the screen was last updated.
+    private var currentDay: LocalDate = LocalDate.now()
     private var loadJob: Job? = null
 
     private val displayDateFormatter =
@@ -69,6 +73,7 @@ class FoodFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         session = SessionStore(requireContext())
         savedInstanceState?.getString(KEY_DATE)?.let { selectedDate = LocalDate.parse(it) }
+        savedInstanceState?.getString(KEY_CURRENT_DAY)?.let { currentDay = LocalDate.parse(it) }
 
         binding.foodList.layoutManager = LinearLayoutManager(requireContext())
         binding.foodList.adapter = adapter
@@ -91,14 +96,28 @@ class FoodFragment : Fragment() {
             }
         }
 
+        binding.retryButton.setOnClickListener { loadDay() }
+
+        followToday()
         updateDateHeader()
         loadDay()
+    }
+
+    // Author: Quek Xin Xian (With Claude)
+    /** Catches the app being reopened on a later day than it was left. */
+    override fun onResume() {
+        super.onResume()
+        if (followToday()) {
+            updateDateHeader()
+            loadDay()
+        }
     }
 
     // Author: Quek Xin Xian (With Claude)
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_DATE, selectedDate.toString())
+        outState.putString(KEY_CURRENT_DAY, currentDay.toString())
     }
 
     // Author: Quek Xin Xian (With Claude)
@@ -108,10 +127,25 @@ class FoodFragment : Fragment() {
     }
 
     // Author: Quek Xin Xian (With Claude)
+    /**
+     * If midnight has passed, moves a screen that was showing "today" to the new
+     * day, so new entries are not saved to yesterday. A past day the user picked
+     * stays selected. Returns true when the day has changed.
+     */
+    private fun followToday(): Boolean {
+        val today = LocalDate.now()
+        if (today == currentDay) return false
+        if (selectedDate == currentDay) selectedDate = today
+        currentDay = today
+        return true
+    }
+
+    // Author: Quek Xin Xian (With Claude)
     /** Moves to another day (never past today) and reloads. */
     private fun changeDate(date: LocalDate) {
         val today = LocalDate.now()
         selectedDate = if (date.isAfter(today)) today else date
+        currentDay = today
         updateDateHeader()
         loadDay()
     }
@@ -125,6 +159,9 @@ class FoodFragment : Fragment() {
             today.minusDays(1) -> getString(R.string.food_yesterday)
             else -> selectedDate.format(displayDateFormatter)
         }
+        // Screen readers hear the selected date as well as what tapping does.
+        binding.dateText.contentDescription =
+            getString(R.string.food_pick_date_desc_fmt, binding.dateText.text)
         val canGoForward = selectedDate.isBefore(today)
         binding.nextDayButton.isEnabled = canGoForward
         binding.nextDayButton.alpha = if (canGoForward) 1f else 0.3f
@@ -153,6 +190,7 @@ class FoodFragment : Fragment() {
         loadJob?.cancel()
         val date = selectedDate.toString()
         val bearer = ApiClient.bearer(session.token!!)
+        binding.errorView.visibility = View.GONE
         setLoading(true)
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -165,18 +203,36 @@ class FoodFragment : Fragment() {
                     entries.code() == 401 || summary.code() == 401 ->
                         AccountActions.handleExpiredSession(this@FoodFragment, session)
                     entries.isSuccessful && summary.isSuccessful && summary.body() != null ->
-                        adapter.submit(summary.body()!!, entries.body().orEmpty())
-                    else -> toast(getString(R.string.food_load_failed))
+                        showDay(summary.body()!!, entries.body().orEmpty())
+                    else -> showLoadError()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                toast(getString(R.string.food_load_failed))
+                showLoadError()
             } finally {
                 // A cancelled load was replaced by a newer one that owns the spinner.
                 if (isActive) setLoading(false)
             }
         }
+    }
+
+    // Author: Quek Xin Xian (With Claude)
+    /** Shows a loaded day. */
+    private fun showDay(summary: FoodDaySummaryDto, entries: List<FoodLogDto>) {
+        adapter.submit(summary, entries)
+        binding.foodList.visibility = View.VISIBLE
+    }
+
+    // Author: Quek Xin Xian (With Claude)
+    /**
+     * Replaces the list with a message and a retry button. Hiding the list also
+     * avoids showing the previous day's entries under the new date.
+     */
+    private fun showLoadError() {
+        val b = _binding ?: return
+        b.foodList.visibility = View.GONE
+        b.errorView.visibility = View.VISIBLE
     }
 
     // Author: Quek Xin Xian (With Claude)
@@ -394,6 +450,7 @@ class FoodFragment : Fragment() {
 
     private companion object {
         const val KEY_DATE = "food_selected_date"
+        const val KEY_CURRENT_DAY = "food_current_day"
         const val MAX_NAME = 200
         const val MAX_SERVING = 100
         const val MAX_CALORIES = 10_000

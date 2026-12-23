@@ -50,7 +50,6 @@
                 android:layout_height="48dp"
                 android:layout_weight="1"
                 android:background="?attr/selectableItemBackground"
-                android:contentDescription="@string/food_pick_date"
                 android:gravity="center"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -89,6 +88,35 @@
         android:clipToPadding="false"
         android:paddingTop="4dp"
         android:paddingBottom="88dp" />
+
+    <!-- Replaces the list when a day fails to load. -->
+    <LinearLayout
+        android:id="@+id/errorView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="32dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/food_load_failed"
+            android:textColor="@color/text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retryButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/food_retry"
+            android:textColor="@color/mint" />
+    </LinearLayout>
 
     <ProgressBar
         android:id="@+id/progress"

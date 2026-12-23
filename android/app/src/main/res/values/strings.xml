@@ -61,7 +61,7 @@
 
     <!-- Assistant -->
     <string name="assistant_title">Assistant</string>
-    <string name="assistant_intro">Ask about running, sleep, or general wellness. Replies come from a local model and are general guidance, not medical advice.</string>
+    <string name="assistant_intro">Ask about running, sleep, food, or general wellness. Replies come from a local model and are general guidance, not medical advice.</string>
     <string name="assistant_hint">Ask a question…</string>
     <string name="send">Send</string>
     <string name="assistant_thinking">Thinking… this can take a moment.</string>
@@ -147,7 +147,7 @@
     <string name="food_title">Food log</string>
     <string name="food_prev_day">Previous day</string>
     <string name="food_next_day">Next day</string>
-    <string name="food_pick_date">Choose a date</string>
+    <string name="food_pick_date_desc_fmt">%1$s. Tap to choose another date.</string>
     <string name="food_today">Today</string>
     <string name="food_yesterday">Yesterday</string>
     <string name="food_total_calories">Total calories</string>
@@ -157,7 +157,9 @@
     <string name="food_by_meal">By meal</string>
     <string name="food_kcal_fmt">%1$d kcal</string>
     <string name="food_grams_fmt">%1$.1f g</string>
-    <string name="food_macros_fmt">P %1$.1f g · C %2$.1f g · F %3$.1f g</string>
+    <!-- Shown when no entry recorded that macro, so it is not mistaken for 0 g. -->
+    <string name="food_grams_unknown">–</string>
+    <string name="food_macros_fmt">P %1$s · C %2$s · F %3$s</string>
     <string name="food_meal_name_count_fmt">%1$s · %2$s</string>
     <string name="food_empty">Nothing logged for this day. Tap + to add food.</string>
     <string name="food_add">Add food</string>
@@ -177,6 +179,7 @@
     <string name="food_error_calories">Enter calories between 0 and 10,000.</string>
     <string name="food_error_grams">0–1,000 g</string>
     <string name="food_load_failed">Could not load your food log.</string>
+    <string name="food_retry">Try again</string>
     <string name="food_save_failed">Could not save the food entry.</string>
     <string name="food_save_failed_fmt">Could not save: %1$s</string>
     <string name="food_saved">Food saved</string>
