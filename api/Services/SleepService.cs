@@ -17,6 +17,10 @@ public sealed class SleepService
     public const int MaxWindowDays = 180;       // widest window the "more history" option allows
     public const int MaxRows = 120;             // never return more than this many rows
 
+    // Users log sleep by Singapore date. Singapore is UTC+8 all year (no DST), so
+    // a fixed offset is enough and needs no time zone database on the server.
+    private static readonly TimeSpan SingaporeOffset = TimeSpan.FromHours(8);
+
     private readonly Db _db;
 
     public SleepService(Db db) => _db = db;
@@ -49,12 +53,14 @@ public sealed class SleepService
 
     // get_sleep_records tool: the user's sleep records inside a bounded window.
     // from/to are optional; when omitted we look back DefaultWindowDays from
-    // today. The window is clamped to MaxWindowDays and the result to MaxRows so
+    // today (Singapore date). The window is clamped to MaxWindowDays and the result to MaxRows so
     // the agent can ask for "more history" without ever pulling everything.
     public async Task<SleepRecordsDto> GetRecordsAsync(
         long userId, DateOnly? from, DateOnly? to, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The UTC date is still yesterday until 8am in Singapore, which would drop
+        // sleep logged this morning.
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(SingaporeOffset).DateTime);
         var toDate = to ?? today;
         var fromDate = from ?? toDate.AddDays(-DefaultWindowDays);
 
