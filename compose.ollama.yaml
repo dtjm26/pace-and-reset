@@ -79,5 +79,14 @@ services:
       ollama-rag-init:
         condition: service_completed_successfully
 
+  # Load the RAG PDFs once the embedding model is available.
+  rag-init:
+    environment:
+      OLLAMA_EMBED_URL: http://ollama:11434/api/embed
+
+    depends_on:
+      ollama-rag-init:
+        condition: service_completed_successfully
+
 volumes:
   ollama_models:

@@ -103,12 +103,12 @@ records are **not** attached to the prompt. Ollama settings are backend-configur
 under the `Ollama` section of `appsettings.json` (override with env vars):
 
 ```json
-"Ollama": { "BaseUrl": "http://localhost:11434", "Model": "qwen3:4b", "TimeoutSeconds": 120 }
+"Ollama": { "BaseUrl": "http://localhost:11434", "Model": "qwen3:1.7b", "TimeoutSeconds": 120 }
 ```
 
 A failed model call (server down, timeout, bad response) returns
 `503 { "error": "...", "retryable": true }` and saves nothing. Requires a local
-Ollama server with the configured model pulled (`ollama pull qwen3:4b`).
+Ollama server with the configured model pulled (`ollama pull qwen3:1.7b`).
 
 ## Quick manual check (curl)
 

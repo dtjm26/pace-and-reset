@@ -61,6 +61,9 @@ services:
       SleepAgent__BaseUrl: http://sleep-agent:8099
       SleepAgent__CallbackBaseUrl: http://api:8080
 
+      # RAG retrieval runs inside the sleep-agent container.
+      Rag__BaseUrl: http://sleep-agent:8099
+
     ports:
       - "127.0.0.1:5273:8080"
 
@@ -103,6 +106,28 @@ services:
     expose:
       - "8099"
 
+  # One-time RAG setup: loads the PDFs into ChromaDB, then exits.
+  # Skips PDFs that are already loaded. Nothing depends on it, so the
+  # app still starts if loading fails.
+  rag-init:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+
+    image: pace-reset-rag-init:local
+    restart: "no"
+    command: ["python", "-u", "-m", "rag.ingest", "--missing"]
+
+    environment:
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      CHROMA_COLLECTION: running_knowledge
+      EMBEDDING_MODEL: nomic-embed-text:latest
+      OLLAMA_EMBED_URL: http://host.docker.internal:11434/api/embed
+
+    depends_on:
+      - chroma
+
   # ---------------------------------------------------------
   # ChromaDB - RAG Vector Database
   # Author: Nurulhafizah Haron
@@ -124,7 +149,6 @@ volumes:
     name: database_pace_and_reset_data
 
   # Author: Nurulhafizah Haron
-  # Reuse the existing ChromaDB volume.
+  # Created automatically on first start, reused afterwards.
   chroma_data:
-    external: true
     name: pace_and_reset_chroma_data

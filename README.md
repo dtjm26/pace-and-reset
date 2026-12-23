@@ -6,7 +6,7 @@ A running and sleep tracker.
 - **Milestone 2**: full CRUD for runs and sleep, All/Runs/Sleep filters, delete
   confirmation, and per-user record ownership.
 - **Milestone 3**: an Assistant chatbot backed by a local Ollama model
-  (`qwen3:4b`), with each exchange saved per user. No cloud API or key.
+  (`qwen3:1.7b`), with each exchange saved per user. No cloud API or key.
 - **Milestone 4**: Graphite Mint UI with three bottom tabs (Overview, History,
   Assistant), a records-driven weekly Overview, a prominent Log activity button,
   and a per-user running goal. Verified baseline tag: `ca-baseline-m3`.
@@ -19,7 +19,7 @@ A running and sleep tracker.
 ## Milestone 3 needs local Ollama
 
 ```bash
-ollama pull qwen3:4b
+ollama pull qwen3:1.7b
 ollama serve        # or launch the Ollama app
 ```
 

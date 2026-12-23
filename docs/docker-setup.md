@@ -11,6 +11,8 @@ The application consists of separate services:
 | `mysql`       | MySQL 8.4             | Persistent application database             |
 | `api`         | ASP.NET Core .NET 10  | REST API, authentication and business logic |
 | `sleep-agent` | FastAPI / Python 3.15 | AI sleep-analysis agent                     |
+| `chroma`      | ChromaDB              | Vector database for RAG                     |
+| `rag-init`    | Python                | One-time loading of the RAG PDFs, then exits |
 | `ollama`      | Ollama                | Optional containerized LLM inference        |
 
 The Android application runs separately on an emulator or physical device.
@@ -38,7 +40,12 @@ Changing database passwords in `.env` does not automatically update accounts in 
 
 ## Hybrid mode — Native Ollama
 
-Start native Ollama and ensure the required model is installed.
+Start native Ollama and install the chat and embedding models:
+
+```bash
+ollama pull qwen3:1.7b
+ollama pull nomic-embed-text
+```
 
 From the repository root:
 
@@ -88,6 +95,8 @@ The expected states are:
 | FastAPI      | Running           |
 | Ollama       | Running (healthy) |
 | Ollama Init  | Exited (0)        |
+| Chroma       | Running           |
+| RAG Init     | Exited (0)        |
 
 **Note:** `ollama-init` is a temporary setup service. Its `Exited (0)` status means model provisioning completed successfully. It is normal for this container to remain visible in Docker Desktop.
 

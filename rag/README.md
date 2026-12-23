@@ -78,15 +78,9 @@ Verify:
 ollama list
 ```
 
-### 4.2 Create ChromaDB volume
+### 4.2 ChromaDB volume
 
-For a new installation:
-
-```cmd
-docker volume create pace_and_reset_chroma_data
-```
-
-The current Docker Compose configuration uses this external named volume.
+Docker Compose creates the `pace_and_reset_chroma_data` volume on first start and reuses it afterwards. No manual step is needed.
 
 ### 4.3 Start Docker services
 
@@ -106,45 +100,34 @@ Expected services:
 - `api`
 - `sleep-agent`
 - `chroma`
+- `rag-init` (exits with code 0 once the PDFs are loaded)
 
 The existing MySQL volume and credentials must also be configured according to the team's Docker setup instructions.
 
-### 4.4 Install Python dependencies
+### 4.4 Knowledge base loading
 
-From the repository root:
+The one-time `rag-init` service loads all eight PDFs into ChromaDB on first start, then exits. Later starts skip PDFs that are already loaded.
 
-```cmd
-py -3.15 -m venv rag\.venv315
-rag\.venv315\Scripts\python.exe -m pip install -r rag\requirements.txt
-```
-
-### 4.5 Initialize the knowledge base
-
-The ingestion script uses Ollama and ChromaDB HTTP endpoints.
-
-For host-based ingestion, ensure Ollama is reachable at `localhost:11434` and ChromaDB is reachable at `localhost:8000`.
-
-The Compose-managed ChromaDB service currently exposes port 8000 internally, not to Windows. For initial ingestion, a temporary localhost-only port mapping or equivalent Docker-network access must be configured.
-
-Once both services are accessible, run:
+Check the result:
 
 ```cmd
-rag\.venv315\Scripts\python.exe rag\ingest.py --all
+docker compose -f compose.yaml logs rag-init
 ```
 
-This processes all eight PDFs.
+The first run ends with `INGESTION COMPLETED`. Later runs report `Nothing to do`.
 
-**Important:** Full ingestion replaces existing chunks for each processed document. Avoid running it unnecessarily against an active knowledge base.
+If it failed because Ollama was not running or `nomic-embed-text` was missing, fix that and run `docker compose -f compose.yaml up -d` again.
 
-## 5. Updating one document
+## 5. Updating documents
 
-To update a specific PDF:
+`rag-init` does not detect changes to a PDF that is already loaded. After editing one, rebuild and reload it:
 
 ```cmd
-rag\.venv315\Scripts\python.exe rag\ingest.py --file 07_singapore_hawker_food_guide.pdf
+docker compose -f compose.yaml build rag-init
+docker compose -f compose.yaml run --rm rag-init python -m rag.ingest --file 07_singapore_hawker_food_guide.pdf
 ```
 
-The filename must match an existing PDF in `rag/documents/` and have configured headings in `ingest.py`.
+Use `--all` instead of `--file` to reload every document. The filename must match an existing PDF in `rag/documents/` and have configured headings in `ingest.py`.
 
 ## 6. Verification
 
@@ -190,7 +173,7 @@ The original question and generated reply are stored in MySQL.
 
 **Ollama model missing:** Run `ollama list` and pull the required model.
 
-**Collection not found or empty:** Initialize the knowledge base using `ingest.py --all`.
+**Collection not found or empty:** Check `docker compose -f compose.yaml logs rag-init`, then run `docker compose -f compose.yaml up -d` again.
 
 **Unexpected retrieval results:** Check the source documents, section headings, embedding model and retrieval configuration.
 
@@ -216,7 +199,5 @@ The following tests were completed during TS-114 development:
 
 - The ingestion script requires configured document headings.
 - Full ingestion replaces existing document chunks rather than performing an atomic database update.
-- The ingestion script uses host-based connection settings.
-- A fresh ChromaDB installation requires initial ingestion.
 - Retrieval quality depends on the source documents and embedding model.
 - RAG fallback responses are not guaranteed to be grounded in the knowledge base.

@@ -20,10 +20,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var session: SessionStore
 
-    private val overview by lazy { OverviewFragment() }
-    private val history by lazy { HistoryFragment() }
-    private val food by lazy { FoodFragment() }
-    private val assistant by lazy { AssistantFragment() }
+    // After a rotation or process restart, Android restores the old fragments
+    // itself. Reuse those by tag; only create a fragment when none was restored.
+    private val overview by lazy {
+        supportFragmentManager.findFragmentByTag(TAG_OVERVIEW) as? OverviewFragment ?: OverviewFragment()
+    }
+    private val history by lazy {
+        supportFragmentManager.findFragmentByTag(TAG_HISTORY) as? HistoryFragment ?: HistoryFragment()
+    }
+    private val food by lazy {
+        supportFragmentManager.findFragmentByTag(TAG_FOOD) as? FoodFragment ?: FoodFragment()
+    }
+    private val assistant by lazy {
+        supportFragmentManager.findFragmentByTag(TAG_ASSISTANT) as? AssistantFragment ?: AssistantFragment()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -12,6 +12,8 @@ from pypdf import PdfReader
 import re
 
 import argparse
+import os
+import time
 
 # ---------------------------------------------------------
 # CONFIGURATION
@@ -21,13 +23,24 @@ BASE_DIR = Path(__file__).resolve().parent
 DOCUMENTS_DIR = BASE_DIR / "documents"
 
 # Ollama configuration
-OLLAMA_URL = "http://localhost:11434/api/embed"
-EMBEDDING_MODEL = "nomic-embed-text:latest"
+# Same environment variables as retrieval.py; the defaults suit running on the host.
+OLLAMA_URL = os.getenv(
+    "OLLAMA_EMBED_URL",
+    "http://localhost:11434/api/embed"
+)
+EMBEDDING_MODEL = os.getenv(
+    "EMBEDDING_MODEL",
+    "nomic-embed-text:latest"
+)
 
 # ChromaDB configuration
-CHROMA_HOST = "localhost"
-CHROMA_PORT = 8000
-COLLECTION_NAME = "running_knowledge"
+CHROMA_HOST = os.getenv("CHROMA_HOST", "localhost")
+CHROMA_PORT = int(os.getenv("CHROMA_PORT", "8000"))
+COLLECTION_NAME = os.getenv("CHROMA_COLLECTION", "running_knowledge")
+
+# ChromaDB may still be starting when Docker Compose runs this script.
+CHROMA_CONNECT_ATTEMPTS = 30
+CHROMA_RETRY_SECONDS = 2
 
 # Text chunking configuration
 CHUNK_SIZE = 700
@@ -434,10 +447,22 @@ def connect_to_chromadb():
         ChromaDB collection.
     """
 
-    client = chromadb.HttpClient(
-        host=CHROMA_HOST,
-        port=CHROMA_PORT
-    )
+    for attempt in range(1, CHROMA_CONNECT_ATTEMPTS + 1):
+        try:
+            client = chromadb.HttpClient(
+                host=CHROMA_HOST,
+                port=CHROMA_PORT
+            )
+            break
+        except Exception as error:
+            if attempt == CHROMA_CONNECT_ATTEMPTS:
+                raise RuntimeError(
+                    f"ChromaDB is not reachable at "
+                    f"{CHROMA_HOST}:{CHROMA_PORT}: {error}"
+                ) from error
+
+            print(f"Waiting for ChromaDB (attempt {attempt})...")
+            time.sleep(CHROMA_RETRY_SECONDS)
 
     collection = client.get_or_create_collection(
         name=COLLECTION_NAME,
@@ -603,6 +628,12 @@ def main():
     )
 
     selection.add_argument(
+        "--missing",
+        action="store_true",
+        help="Ingest only PDFs that have no chunks stored yet."
+    )
+
+    selection.add_argument(
         "--file",
         type=str,
         help="Ingest one PDF document by filename."
@@ -610,7 +641,7 @@ def main():
 
     args = parser.parse_args()
 
-    if args.all:
+    if args.all or args.missing:
         pdf_files = sorted(
             DOCUMENTS_DIR.glob("*.pdf")
         )
@@ -644,6 +675,21 @@ def main():
     collection = connect_to_chromadb()
 
     print(f"Connected to collection: {COLLECTION_NAME}")
+
+    # Used by Docker Compose so restarts do not reload everything.
+    if args.missing:
+        pdf_files = [
+            pdf_path
+            for pdf_path in pdf_files
+            if not collection.get(
+                where={"source": pdf_path.name},
+                limit=1
+            )["ids"]
+        ]
+
+        if not pdf_files:
+            print("All documents are already loaded. Nothing to do.")
+            return
 
     total_chunks = 0
 
