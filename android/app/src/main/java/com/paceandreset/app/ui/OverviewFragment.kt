@@ -14,8 +14,11 @@ import com.paceandreset.app.databinding.DialogGoalBinding
 import com.paceandreset.app.databinding.FragmentOverviewBinding
 import com.paceandreset.app.net.ActivityDto
 import com.paceandreset.app.net.ApiClient
+import com.paceandreset.app.net.FoodDaySummaryDto
 import com.paceandreset.app.net.UpdateGoalRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import retrofit2.Response
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -28,6 +31,7 @@ import java.time.temporal.TemporalAdjusters
  *    when there are none)
  *  - latest entry (most recent record of any type, all-time)
  *  - current goal (+ optional race date)
+ *  - calories logged today (from the food log)
  *
  * reload() re-fetches and recomputes; the host calls it after create/edit/delete,
  * and onResume() covers tab switches.
@@ -59,6 +63,11 @@ class OverviewFragment : Fragment() {
 
         binding.editGoalButton.setOnClickListener { showGoalDialog() }
 
+        // Food today -> open the Food tab on today.
+        binding.foodTodayCard.setOnClickListener {
+            (activity as? MainActivity)?.openFoodToday()
+        }
+
         // Analyse My Sleep: open the results sheet, which runs the local agent.
         binding.analyseSleepButton.setOnClickListener {
             SleepAnalysisSheet().show(parentFragmentManager, SleepAnalysisSheet.TAG)
@@ -86,11 +95,13 @@ class OverviewFragment : Fragment() {
                 val bearer = ApiClient.bearer(session.token!!)
                 val actResp = ApiClient.service.listActivities(bearer, null)
                 val goalResp = ApiClient.service.getGoal(bearer)
+                val foodResp = fetchFoodToday(bearer)
 
-                if (actResp.code() == 401 || goalResp.code() == 401) {
+                if (actResp.code() == 401 || goalResp.code() == 401 || foodResp?.code() == 401) {
                     AccountActions.handleExpiredSession(this@OverviewFragment, session)
                     return@launch
                 }
+                renderFoodToday(foodResp?.takeIf { it.isSuccessful }?.body())
                 if (!actResp.isSuccessful || !goalResp.isSuccessful) {
                     toast(getString(R.string.overview_load_failed)); return@launch
                 }
@@ -149,6 +160,33 @@ class OverviewFragment : Fragment() {
                 latest.durationMin / 60, latest.durationMin % 60, latest.date
             )
         }
+    }
+
+    // Author: Quek Xin Xian (With Claude)
+    /**
+     * Today's food totals, or null if the request failed. Handled separately so a
+     * food log problem never hides the running, sleep and goal stats.
+     */
+    private suspend fun fetchFoodToday(bearer: String): Response<FoodDaySummaryDto>? = try {
+        ApiClient.service.getFoodSummary(bearer, LocalDate.now().toString())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    // Author: Quek Xin Xian (With Claude)
+    /** Shows today's calories and item count, or why there are none to show. */
+    private fun renderFoodToday(summary: FoodDaySummaryDto?) {
+        val items = summary?.meals.orEmpty().sumOf { it.entryCount }
+        binding.foodTodayValue.text = when {
+            summary == null -> getString(R.string.food_today_unavailable)
+            items == 0 -> getString(R.string.food_today_none)
+            else -> getString(R.string.food_kcal_fmt, summary.totalCalories)
+        }
+        binding.foodTodayDetail.text =
+            if (items == 0) getString(R.string.food_today_open)
+            else resources.getQuantityString(R.plurals.food_item_count, items, items)
     }
 
     private fun renderGoal(goalType: String, raceDate: String?) {

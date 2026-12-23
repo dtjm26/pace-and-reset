@@ -89,6 +89,11 @@
     <string name="stat_this_week">This week</string>
     <string name="stat_avg_sleep_short">Avg sleep</string>
     <string name="per_night">per night</string>
+    <!-- Food card on Overview -->
+    <string name="stat_food_today">Food today</string>
+    <string name="food_today_none">Nothing logged yet</string>
+    <string name="food_today_unavailable">Could not load</string>
+    <string name="food_today_open">Tap to open the food log</string>
     <string name="your_goal">Your goal</string>
     <string name="at_a_glance">This week at a glance</string>
     <string name="glance_running">Running</string>

@@ -785,6 +785,8 @@ Routes and limits are in [api/README.md](../api/README.md#endpoints).
 - `ui/MealLabels.kt` — meal names, and the default meal for the time of day.
 - `res/layout/dialog_edit_food.xml` — shared add/edit form with an error on each
   invalid field.
+- `ui/OverviewFragment.kt` — a **Food today** card with the day's calories and item
+  count. It refreshes after every food change, and tapping it opens the Food tab.
 - `ui/MainActivity.kt` — now hosts four tabs: Overview, History, Food, Assistant.
 
 ## How to use it
@@ -796,4 +798,4 @@ Routes and limits are in [api/README.md](../api/README.md#endpoints).
 ## Current limits
 - An entry's date can't be changed; delete it and add it on the right day.
 - There is no daily calorie target or food database.
-- Food does not appear on Overview, and the Assistant can't read logged entries.
+- Overview shows only today's calories, and the Assistant can't read logged entries.

@@ -28,6 +28,10 @@
 | Calories-only entries show a dash for macros, not 0.0 g | [No macros](screenshots/food_07_no_macros.png) | Passed |
 | With the API stopped, the tab shows Try again; it loads again after a restart | [API stopped](screenshots/food_08_load_error_api_stopped.png) → [restarted](screenshots/food_08_load_error_api_started.png) | Passed |
 | The second demo account cannot see the first account's entries | [First account](screenshots/food_05_delete_confirm_04.png): 400 kcal today; [second account](screenshots/food_11_second_account.png): nothing logged today | Passed |
+| Overview shows today's calories and item count, matching the Food tab | Checked by hand, no screenshot | Passed |
+| Adding, editing or deleting food today updates Overview | Checked by hand, no screenshot | Passed |
+| Tapping Food today opens the Food tab on Today, even if it was on another day | Checked by hand, no screenshot | Passed |
+| With nothing logged today, Overview shows "Nothing logged yet" | Checked by hand, no screenshot | Passed |
 
 ---
 

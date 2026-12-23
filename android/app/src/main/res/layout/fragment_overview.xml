@@ -127,6 +127,63 @@
                 app:iconGravity="textStart"
                 app:strokeColor="@color/lavender" />
 
+            <!-- Food today row (tap to open the Food tab on today) -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/foodTodayCard"
+                style="@style/Widget.PaceAndReset.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:padding="16dp">
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="12dp"
+                        android:src="@drawable/ic_food"
+                        app:tint="@color/mint"
+                        android:importantForAccessibility="no" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            style="@style/Widget.PaceAndReset.StatLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/stat_food_today" />
+                        <TextView
+                            android:id="@+id/foodTodayValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            tools:text="650 kcal" />
+                        <TextView
+                            android:id="@+id/foodTodayDetail"
+                            style="@style/Widget.PaceAndReset.StatLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            tools:text="3 items" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/text_secondary"
+                        android:importantForAccessibility="no" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
             <!-- Current goal row (tap to edit) -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/editGoalButton"

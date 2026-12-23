@@ -207,6 +207,6 @@ sequenceDiagram
   saved runs, sleep or food.
 - The sleep agent stops after reading the data, so its advice usually comes from
   a fixed message, not the model.
-- Overview does not include food.
+- Overview shows only today's calories, not weekly food totals.
 - There is no in-app registration; the API creates two demo accounts.
 - The app uses plain HTTP to a local API. There is no cloud deployment.
