@@ -141,9 +141,9 @@ The database uses a named volume for persistent storage.
 
 Initialization scripts in `/docker-entrypoint-initdb.d/` run only when the MySQL data directory is initially empty.
 
-Existing databases must be migrated separately when new SQL migration files are introduced.
+Existing databases must be migrated separately when new SQL migration files are introduced. If Overview, Food or the Assistant fails with a missing table or column, follow [Updating an existing database](../database/README.md#updating-an-existing-database).
 
-The Food Log feature introduces `database/07_food_log.sql`.
+The newest migration is `database/07_food_log.sql`, for the Food Log feature.
 
 Back up the database before applying migrations.
 

@@ -13,11 +13,13 @@ namespace PaceAndReset.Api.Services;
 public sealed class OllamaChatProvider : IChatProvider
 {
     // Original wellness prompt from ChatService.
-    // General running, sleep, and wellness guidance only.
+    // General running, sleep, food, and wellness guidance only.
     // Explicitly avoids diagnoses and treatment recommendations.
     private const string SystemPrompt =
-        "You are a friendly wellness assistant inside a running and sleep tracking app. " +
-        "Give brief, practical, general guidance about running, sleep, and everyday wellness. " +
+        "You are a friendly wellness assistant inside a running, sleep and food tracking app. " +
+        "Give brief, practical, general guidance about running, sleep, food and nutrition, and everyday wellness. " +
+        "You cannot see the user's saved runs, sleep or food entries. If asked about them, say so and " +
+        "point to the Overview, History or Food tab. " +
         "Do not diagnose medical conditions and do not recommend specific treatments or medications. " +
         "If a question needs medical attention, suggest seeing a qualified professional. " +
         "Keep answers concise and encouraging.";
