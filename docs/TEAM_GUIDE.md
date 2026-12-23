@@ -1,4 +1,4 @@
-# Pace & Reset — Team Guide (Milestones 1–6)
+# Pace & Reset — Team Guide
 
 This guide gets a teammate from a clean checkout to the verified flows.
 Everything here was run on macOS (Apple Silicon) and reflects what actually
@@ -17,6 +17,14 @@ worked, including the detours.
 - **Milestone 4**: Graphite Mint UI with three bottom tabs (Overview, History,
   Assistant), weekly Overview stats, a prominent Log activity button, and a
   per-user running goal (see the Milestone 4 section).
+- **Milestone 5**: JWT login (see the Milestone 5 section).
+- **Milestone 6**: dark redesign and the Analyse My Sleep agent (see the
+  Milestone 6 section).
+- **Food log**: a fourth tab for logging meals and daily totals (see the
+  [Food log](#food-log) section).
+
+Each milestone section describes the app as it was at that point. To run the
+current version, use [docker-setup.md](docker-setup.md).
 
 The verified baseline before Milestone 4 is the Git tag `ca-baseline-m3`.
 
@@ -37,8 +45,10 @@ sleep agent, CI, and cloud deployment.
 pace-and-reset/
   api/        ASP.NET Core Web API (.NET 10, controllers, Dapper, MySqlConnector)
   android/    Native Android app (Kotlin, XML + ViewBinding, Retrofit, RecyclerView)
-  database/   MySQL schema, optional seed, Docker fallback
-  docs/       ARCHITECTURE.md, TEAM_GUIDE.md, PRESENTATION.md
+  agent/      Python sleep-analysis agent (FastAPI), also serves RAG retrieval
+  rag/        PDF knowledge base, loading and retrieval (ChromaDB)
+  database/   MySQL schema, migrations, optional seed, Docker fallback
+  docs/       Architecture, setup, team guide, presentation, verified features
 ```
 
 ## Prerequisites (and what was found on the build machine)
@@ -62,7 +72,7 @@ pace-and-reset/
 
 ### Use the local MySQL (if you have the password and TCP)
 ```bash
-/usr/local/mysql/bin/mysql -u <user> -p < database/01_schema.sql
+cat database/01_schema.sql database/0[3-7]_*.sql | /usr/local/mysql/bin/mysql -u <user> -p
 ```
 Then set the API connection string to `Server=127.0.0.1;Port=3306;...`.
 Ensure MySQL listens on TCP 3306 (no `skip-networking`).
@@ -76,8 +86,9 @@ docker compose -f docker-compose.yml up -d
 Notes:
 - The container maps host port **3307** (not 3306) to avoid colliding with the
   local MySQL already bound to 3306.
-- `01_schema.sql` is applied automatically on first start, creating the
-  `pace_and_reset` database and the `users`, `sessions`, `runs` tables.
+- The schema and all migrations are applied automatically on first start only. If
+  your volume is older, see
+  [Updating an existing database](../database/README.md#updating-an-existing-database).
 
 Verify:
 ```bash
@@ -741,3 +752,48 @@ Refresh tokens, packaging the agent as a service, CI, and cloud deployment are
 not part of this milestone. The agent gives general wellness guidance only and
 makes no goal/settings/reminder/notification changes and no diagnosis or
 treatment recommendations.
+
+---
+
+# Food log
+
+Lets a signed-in user log what they eat and see calories and macros for each day.
+Design: [2026-12-19-food-log-design.md](superpowers/specs/2026-12-19-food-log-design.md).
+
+## What changed
+
+### Database — `food_logs`
+`database/07_food_log.sql` adds one row per food item: date, meal, name, optional
+serving, calories and optional protein, carbs and fat. Existing tables are not
+touched. If your database predates it, see
+[Updating an existing database](../database/README.md#updating-an-existing-database).
+
+### API — `/food` (all `[RequireSession]`, scoped to the signed-in user)
+- `api/Controllers/FoodController.cs` — create, read, update, delete, and
+  `GET /food/summary?date=` for the day's totals.
+- `api/Services/FoodLogService.cs` — queries and totals.
+- `api/Models/Dtos.cs`, `api/Models/Entities.cs` — request, response and row types.
+
+Routes and limits are in [api/README.md](../api/README.md#endpoints).
+
+### Android — Food tab
+- `ui/FoodFragment.kt` + `res/layout/fragment_food.xml` — day picker (no future
+  dates), summary, entries grouped by meal, and a link to an external hawker
+  calorie calculator. If a day fails to load, it shows a **Try again** button.
+- `ui/FoodAdapter.kt` — the summary card, meal headings and entries. A macro that
+  no entry recorded shows as a dash.
+- `ui/MealLabels.kt` — meal names, and the default meal for the time of day.
+- `res/layout/dialog_edit_food.xml` — shared add/edit form with an error on each
+  invalid field.
+- `ui/MainActivity.kt` — now hosts four tabs: Overview, History, Food, Assistant.
+
+## How to use it
+1. Open **Food** and tap **+**.
+2. Choose the meal, then enter a name and calories. Serving and macros are optional.
+3. Tap an entry to edit or delete it.
+4. Use the arrows or tap the date to see another day.
+
+## Current limits
+- An entry's date can't be changed; delete it and add it on the right day.
+- There is no daily calorie target or food database.
+- Food does not appear on Overview, and the Assistant can't read logged entries.

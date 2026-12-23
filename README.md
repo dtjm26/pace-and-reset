@@ -1,6 +1,6 @@
 # Pace & Reset
 
-A running and sleep tracker.
+A running, sleep and food tracker with an AI assistant.
 
 - **Milestone 1**: Sign in → Save Run → MySQL → History.
 - **Milestone 2**: full CRUD for runs and sleep, All/Runs/Sleep filters, delete
@@ -10,9 +10,17 @@ A running and sleep tracker.
 - **Milestone 4**: Graphite Mint UI with three bottom tabs (Overview, History,
   Assistant), a records-driven weekly Overview, a prominent Log activity button,
   and a per-user running goal. Verified baseline tag: `ca-baseline-m3`.
+- **Milestone 5**: signed JWT login that logout revokes immediately.
+- **Milestone 6**: dark redesign and the Analyse My Sleep agent.
+- **Food log**: a fourth tab, Food, for logging meals with calories and optional
+  macros, with daily and per-meal totals.
+- **RAG**: the Assistant answers using a library of running, recovery and
+  nutrition PDFs.
 
 - `api/` — ASP.NET Core Web API (.NET 10, controllers, Dapper, MySqlConnector)
 - `android/` — native Android app (Kotlin, XML + ViewBinding, Retrofit, RecyclerView)
+- `agent/` — Python sleep-analysis agent (FastAPI), which also serves RAG retrieval
+- `rag/` — PDF knowledge base, loading and retrieval (ChromaDB)
 - `database/` — MySQL schema, migrations, Docker fallback
 - `docs/` — architecture, team guide, presentation
 
@@ -28,9 +36,10 @@ The API's Ollama settings live under the `Ollama` section of
 
 ## Start here
 
-1. `docs/ARCHITECTURE.md` — the plan and what each milestone covers.
-2. `docs/TEAM_GUIDE.md` — exact setup/run commands and the verified results.
-3. `docs/PRESENTATION.md` — slides (Marp-compatible).
+1. `docs/docker-setup.md` — the quickest way to run everything.
+2. `docs/ARCHITECTURE.md` — how the system fits together.
+3. `docs/TEAM_GUIDE.md` — exact setup/run commands and the verified results.
+4. `docs/PRESENTATION.md` — slides (Marp-compatible).
 
 ## Demo accounts (test only)
 

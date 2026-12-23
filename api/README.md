@@ -84,11 +84,28 @@ Registration is out of scope; the seeder creates both users on startup.
 | POST   | `/chat`            | bearer | `{question}` → `{reply,model}`; 503 `{retryable:true}` if the model is unavailable       |
 | GET    | `/goal`            | bearer | `{goalType, raceDate?}` for the caller                                                   |
 | PUT    | `/goal`            | bearer | `{goalType, raceDate?}` → updated goal; `raceDate:null` clears it; 400 on bad `goalType` |
+| GET    | `/food`            | bearer | caller's entries, newest day first. `?date=` for one day, or `?from=&to=` for an inclusive range |
+| GET    | `/food/{id}`       | bearer | one entry owned by the caller, or 404 |
+| POST   | `/food`            | bearer | `{date,mealType,foodName,serving?,calories,proteinG?,carbsG?,fatG?}` → 201 |
+| PUT    | `/food/{id}`       | bearer | full update → 200, or 404 if not the caller's |
+| DELETE | `/food/{id}`       | bearer | 204, or 404 if not the caller's |
+| GET    | `/food/summary`    | bearer | `?date=` (required) → day totals plus totals per meal |
+| GET    | `/sleep/goal`      | bearer | `{targetMinutes, goalType}` for the caller |
+| PUT    | `/sleep/target`    | bearer | `{targetMinutes}` (60 to 1440) → updated goal |
+| GET    | `/sleep/records`   | bearer | sleep records for the last 30 days, or `?fromDate=&toDate=` (at most 180 days) |
+| POST   | `/sleep/recommendation` | bearer | used by the sleep agent to save its recommendation |
+| POST   | `/sleep/analyse`   | bearer | runs the sleep agent; 503 `{retryable:true}` if it is unavailable |
 
 `type` is `"run"` or `"sleep"`. Runs require a positive `distanceKm`; sleep must
 omit it (both enforced with a 400 on violation). Every read/update/delete is
 scoped to the signed-in user via `WHERE ... AND user_id = @userId`, so another
 user's record returns 404.
+
+For food, `mealType` is `breakfast`, `lunch`, `dinner` or `snack`. `foodName` is
+1 to 200 characters, `serving` up to 100, `calories` 0 to 10,000, and each macro
+0 to 1,000 g. Leave out a macro you don't know: it is stored as `NULL` and counts
+as 0 in the totals. Using `date` together with `from` or `to`, or a `from` later
+than `to`, returns 400.
 
 Auth header: `Authorization: Bearer <JWT>`. Tokens are **signed JWTs**
 (HMAC-SHA256) validated for signature, issuer, audience, and expiry. Each JWT
@@ -126,6 +143,11 @@ curl -s -X POST $B/activities -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"type":"sleep","date":"2025-12-11","durationMin":420}'
 curl -s "$B/activities?type=sleep" -H "Authorization: Bearer $TOKEN"
+# log a meal, then see that day's totals
+curl -s -X POST $B/food -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"date":"2025-12-11","mealType":"lunch","foodName":"Chicken rice","serving":"1 plate","calories":600}'
+curl -s "$B/food/summary?date=2025-12-11" -H "Authorization: Bearer $TOKEN"
 # ask the assistant (needs local Ollama running)
 curl -s -X POST $B/chat -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
@@ -140,7 +162,7 @@ The provider sends requests to Ollama's `/api/chat` endpoint using:
 
 - `stream: false` — returns a complete response.
 - `think: false` — requests non-thinking mode for supported models.
-- `options.num_predict: 200` — limits generated tokens.
+- `options.num_predict: 500` — limits generated tokens.
 
 These generation settings are currently defined in `OllamaChatProvider.cs`.
 
