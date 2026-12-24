@@ -61,7 +61,7 @@ class FoodFragment : Fragment() {
     private val displayDateFormatter =
         DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.ENGLISH)
 
-    // Author: Quek Xin Xian (With Claude)
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -69,7 +69,6 @@ class FoodFragment : Fragment() {
         return binding.root
     }
 
-    // Author: Quek Xin Xian (With Claude)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         session = SessionStore(requireContext())
         savedInstanceState?.getString(KEY_DATE)?.let { selectedDate = LocalDate.parse(it) }
@@ -103,7 +102,6 @@ class FoodFragment : Fragment() {
         loadDay()
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Catches the app being reopened on a later day than it was left. */
     override fun onResume() {
         super.onResume()
@@ -113,20 +111,18 @@ class FoodFragment : Fragment() {
         }
     }
 
-    // Author: Quek Xin Xian (With Claude)
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_DATE, selectedDate.toString())
         outState.putString(KEY_CURRENT_DAY, currentDay.toString())
     }
 
-    // Author: Quek Xin Xian (With Claude)
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /**
      * If midnight has passed, moves a screen that was showing "today" to the new
      * day, so new entries are not saved to yesterday. A past day the user picked
@@ -140,13 +136,11 @@ class FoodFragment : Fragment() {
         return true
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Public so Overview's food card can open this tab on today. */
     fun showToday() {
         if (_binding != null) changeDate(LocalDate.now())
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Moves to another day (never past today) and reloads. */
     private fun changeDate(date: LocalDate) {
         val today = LocalDate.now()
@@ -156,7 +150,6 @@ class FoodFragment : Fragment() {
         loadDay()
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** "Today", "Yesterday" or the full date; next is disabled on today. */
     private fun updateDateHeader() {
         val today = LocalDate.now()
@@ -173,7 +166,6 @@ class FoodFragment : Fragment() {
         binding.nextDayButton.alpha = if (canGoForward) 1f else 0.3f
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Calendar picker for jumping to a day; future dates are blocked. */
     private fun showDatePicker() {
         val picker = DatePickerDialog(
@@ -187,7 +179,6 @@ class FoodFragment : Fragment() {
         picker.show()
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /**
      * Loads the selected day's entries and summary together. A newer load
      * cancels an older one so quick prev/next taps never show a stale day.
@@ -223,14 +214,12 @@ class FoodFragment : Fragment() {
         }
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Shows a loaded day. */
     private fun showDay(summary: FoodDaySummaryDto, entries: List<FoodLogDto>) {
         adapter.submit(summary, entries)
         binding.foodList.visibility = View.VISIBLE
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /**
      * Replaces the list with a message and a retry button. Hiding the list also
      * avoids showing the previous day's entries under the new date.
@@ -241,7 +230,6 @@ class FoodFragment : Fragment() {
         b.errorView.visibility = View.VISIBLE
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /**
      * Shared add/edit dialog. New entries are logged on the selected day; edits
      * keep the entry's own date. Save validates on the client first and only
@@ -291,7 +279,6 @@ class FoodFragment : Fragment() {
         dialog.show()
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /**
      * Reads and validates the dialog using the API's limits, showing an error
      * on each bad field. Returns null when anything is invalid.
@@ -335,7 +322,6 @@ class FoodFragment : Fragment() {
         )
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Optional grams field: blank -> null, 0–1000 -> value, otherwise INVALID with an error shown. */
     private fun readGrams(input: TextInputEditText, layout: TextInputLayout): Double? {
         val raw = input.text?.toString()?.trim()?.replace(',', '.').orEmpty()
@@ -348,7 +334,6 @@ class FoodFragment : Fragment() {
         return value
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Creates or updates an entry, then reloads the day. onDone(true) on success. */
     private fun submitFood(existingId: Long?, body: UpsertFoodLogRequest, onDone: (Boolean) -> Unit) {
         val bearer = ApiClient.bearer(session.token!!)
@@ -390,7 +375,6 @@ class FoodFragment : Fragment() {
         }
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Delete confirmation, as on History. onDeleted closes the edit dialog. */
     private fun confirmDelete(item: FoodLogDto, onDeleted: () -> Unit) {
         AlertDialog.Builder(requireContext())
@@ -401,7 +385,6 @@ class FoodFragment : Fragment() {
             .show()
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Deletes an entry, then reloads the day. */
     private fun deleteFood(id: Long) {
         setLoading(true)
@@ -423,7 +406,6 @@ class FoodFragment : Fragment() {
         }
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /**
      * Pulls a readable message out of a 400 body: either {"error": "..."} or
      * ASP.NET validation {"errors": {"Field": ["..."]}}. Null if there is none.
@@ -443,7 +425,6 @@ class FoodFragment : Fragment() {
         null
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** 12.0 -> "12", 12.5 -> "12.5" for prefilling the edit dialog. */
     private fun formatGrams(value: Double): String =
         if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()

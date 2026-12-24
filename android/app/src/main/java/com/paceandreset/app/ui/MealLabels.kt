@@ -10,7 +10,6 @@ object MealLabels {
     /** API codes in the order meals are shown (matches the summary's ordering). */
     val codes = listOf("breakfast", "lunch", "dinner", "snack")
 
-    // Author: Quek Xin Xian (With Claude)
     /** code -> string resource id. */
     fun labelRes(code: String): Int = when (code) {
         "breakfast" -> R.string.meal_breakfast
@@ -19,7 +18,6 @@ object MealLabels {
         else -> R.string.meal_snack
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** code -> chip id in dialog_edit_food.xml. */
     fun chipId(code: String): Int = when (code) {
         "breakfast" -> R.id.chipBreakfast
@@ -28,7 +26,6 @@ object MealLabels {
         else -> R.id.chipSnack
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** chip id -> code. */
     fun codeForChip(chipId: Int): String = when (chipId) {
         R.id.chipBreakfast -> "breakfast"
@@ -37,7 +34,6 @@ object MealLabels {
         else -> "snack"
     }
 
-    // Author: Quek Xin Xian (With Claude)
     /** Sensible default meal for a new entry based on the time of day. */
     fun suggestFor(time: LocalTime): String = when (time.hour) {
         in 4..10 -> "breakfast"

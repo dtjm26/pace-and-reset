@@ -25,7 +25,7 @@ class FoodAdapter(
     private val onClick: (FoodLogDto) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    // Author: Quek Xin Xian (With Claude)
+
     /** One row in the list. */
     sealed class Row {
         data class Summary(val summary: FoodDaySummaryDto, val entries: List<FoodLogDto>) : Row()
@@ -36,7 +36,7 @@ class FoodAdapter(
 
     private var rows: List<Row> = emptyList()
 
-    // Author: Quek Xin Xian (With Claude)
+
     /** Rebuilds the rows for one day from its summary and entries. */
     fun submit(summary: FoodDaySummaryDto, entries: List<FoodLogDto>) {
         val newRows = mutableListOf<Row>(Row.Summary(summary, entries))
@@ -56,7 +56,7 @@ class FoodAdapter(
         notifyDataSetChanged()
     }
 
-    // Author: Quek Xin Xian (With Claude)
+
     override fun getItemViewType(position: Int): Int = when (rows[position]) {
         is Row.Summary -> TYPE_SUMMARY
         is Row.Header -> TYPE_HEADER
@@ -64,7 +64,6 @@ class FoodAdapter(
         Row.Empty -> TYPE_EMPTY
     }
 
-    // Author: Quek Xin Xian (With Claude)
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
@@ -75,7 +74,6 @@ class FoodAdapter(
         }
     }
 
-    // Author: Quek Xin Xian (With Claude)
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row = rows[position]) {
             is Row.Summary -> (holder as SummaryViewHolder).bind(row.summary, row.entries)
