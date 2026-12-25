@@ -1,108 +1,212 @@
-# Pace & Reset — Architecture Plan
+# Pace & Reset — Architecture
 
-Pace & Reset tracks running and, later, sleep. This document describes the whole
-intended system and marks what Milestone 1 actually builds. Everything outside
-Milestone 1 is roadmap only.
+Pace & Reset is an Android app for tracking running, sleep and food, with an AI
+assistant and a sleep-analysis agent. This document describes the system as it
+is built today. Setup steps are in [docker-setup.md](docker-setup.md) and
+[TEAM_GUIDE.md](TEAM_GUIDE.md).
 
 ## System overview
 
-```
-┌─────────────────────────┐        HTTPS/HTTP (JSON)        ┌──────────────────────────┐
-│  Android app (Kotlin)    │  ───────────────────────────>  │  ASP.NET Core Web API     │
-│  XML layouts, ViewBinding│   Retrofit + OkHttp             │  Controllers + Dapper      │
-│  RecyclerView History    │  <───────────────────────────  │  MySqlConnector            │
-└─────────────────────────┘        session token            └────────────┬─────────────┘
-                                                                          │ SQL
-                                                                          ▼
-                                                                ┌──────────────────┐
-                                                                │  MySQL 9.x        │
-                                                                │  db: pace_and_reset│
-                                                                └──────────────────┘
+```mermaid
+flowchart LR
+    App["Android app<br/>Kotlin, XML, Retrofit"]
+    API["ASP.NET Core Web API<br/>.NET 10, Dapper"]
+    DB[("MySQL<br/>pace_and_reset")]
+    Agent["Python service<br/>FastAPI: sleep agent + RAG"]
+    Chroma[("ChromaDB<br/>PDF knowledge base")]
+    Ollama["Ollama<br/>qwen3:1.7b, nomic-embed-text"]
+
+    App -- "HTTP/JSON + JWT" --> API
+    API -- "SQL" --> DB
+    API -- "chat" --> Ollama
+    API -- "/rag/retrieve, /analyse" --> Agent
+    Agent -- "tool callbacks + user's JWT" --> API
+    Agent -- "vector search" --> Chroma
+    Agent -- "embeddings, tool calls" --> Ollama
 ```
 
-- Emulator reaches the host machine at `10.0.2.2`. The API listens on the host;
-  the app's base URL is `http://10.0.2.2:<port>/`.
-- The API talks to MySQL over TCP `127.0.0.1:3306`.
+- The app talks only to the .NET API. It never reaches MySQL, Ollama or the
+  Python service directly.
+- The .NET API owns identity, access control and all writes to MySQL.
+- The emulator reaches the API at `http://10.0.2.2:5273/`.
 
 ## Components
 
-### 1. Database (`database/`)
-- MySQL database `pace_and_reset`, created separately so existing databases are
-  left untouched.
-- Tables (Milestone 1):
-  - `users` — seeded demo account, hashed password.
-  - `sessions` — server-side, expiring, revocable tokens.
-  - `runs` — one row per saved run, owned by a user.
-- Plain SQL scripts run in order. No ORM migrations framework in M1; the scripts
-  are the source of truth and are reproducible by hand.
+| Folder | What it does | Main technology |
+|--------|--------------|-----------------|
+| `android/` | Four tabs: Overview, History, Food, Assistant | Kotlin, XML + ViewBinding, Retrofit, coroutines |
+| `api/` | REST API, authentication, business rules | ASP.NET Core controllers, Dapper, MySqlConnector |
+| `agent/` | Sleep-analysis agent; also hosts the RAG endpoint | FastAPI, httpx |
+| `rag/` | PDF loading and retrieval | ChromaDB, `nomic-embed-text` embeddings |
+| `database/` | Schema and migrations, applied in number order | MySQL 8.4 |
 
-### 2. API (`api/`) — ASP.NET Core Web API on .NET 10
-- Controllers (not minimal APIs), as specified.
-- **Dapper** for queries, **MySqlConnector** as the ADO.NET driver.
-- Password hashing: ASP.NET Core `PasswordHasher<T>` (PBKDF2). The seed password
-  is hashed; plaintext is never stored.
-- Sessions: opaque random token (not JWT). Stored in `sessions` with an
-  `expires_at` and a `revoked_at`. Sent by the client as `Authorization: Bearer <token>`.
-  A small middleware/filter resolves the token to a user and rejects expired or
-  revoked tokens. This is the "simple expiring, revocable server-side session".
-- Config and secrets via `appsettings.json` + environment variables /
-  user-secrets. Real credentials are never committed.
+### API layers
 
-### 3. Android app (`android/`) — Kotlin
-- XML layouts + ViewBinding (no Compose, no Jetpack Navigation requirement).
-- **Retrofit** (+ Moshi/Gson converter, OkHttp logging) for the API.
-- Screens in M1:
-  - **Sign in** — email + password, calls `POST /auth/login`, stores the token.
-  - **History** — `RecyclerView` listing the signed-in user's runs
-    (`GET /runs`), plus a form/dialog to save a run (`POST /runs`).
-- Token stored in `EncryptedSharedPreferences` (or plain SharedPreferences as a
-  documented fallback) so it survives an app restart.
+Each feature follows the same path:
 
-## API surface (Milestone 1)
+`Controller` (HTTP, validation) → `Service` (rules, SQL) → `Db` (connection) → MySQL
 
-| Method | Route           | Auth   | Body / result |
-|--------|-----------------|--------|---------------|
-| POST   | `/auth/login`   | none   | `{email,password}` -> `{token, expiresAt, user}` |
-| POST   | `/auth/logout`  | bearer | revokes current session -> 204 |
-| GET    | `/runs`         | bearer | list the caller's runs, newest first |
-| POST   | `/runs`         | bearer | `{date, distanceKm, durationMin}` -> created run |
-| GET    | `/health`       | none   | liveness check |
+Food, for example, is `FoodController` → `FoodLogService` → `food_logs`.
+`IChatProvider` separates chat logic from Ollama, so another provider can be
+added without changing `ChatService`.
 
-Run fields: `date` (DATE), `distanceKm` (decimal), `durationMin` (int). Pace is
-derived later, not stored.
+## Data model
 
-## Data model (Milestone 1)
+```mermaid
+erDiagram
+    users ||--o{ sessions : has
+    users ||--o{ activities : logs
+    users ||--o{ food_logs : logs
+    users ||--o{ chat_interactions : asks
+    users ||--o{ sleep_recommendations : receives
 
+    users {
+        bigint id PK
+        varchar email UK
+        varchar display_name
+        varchar password_hash
+        varchar goal_type
+        date race_date
+        int sleep_target_minutes
+    }
+    sessions {
+        bigint id PK
+        char token UK
+        bigint user_id FK
+        datetime expires_at
+        datetime revoked_at
+    }
+    activities {
+        bigint id PK
+        bigint user_id FK
+        varchar type "run or sleep"
+        date activity_date
+        decimal distance_km "null for sleep"
+        int duration_min
+    }
+    food_logs {
+        bigint id PK
+        bigint user_id FK
+        date log_date
+        varchar meal_type "breakfast, lunch, dinner, snack"
+        varchar food_name
+        varchar serving "optional"
+        int calories
+        decimal protein_g "optional"
+        decimal carbs_g "optional"
+        decimal fat_g "optional"
+    }
+    chat_interactions {
+        bigint id PK
+        bigint user_id FK
+        text question
+        mediumtext reply
+        varchar model
+    }
+    sleep_recommendations {
+        bigint id PK
+        bigint user_id FK
+        text analysis_summary
+        text recommendation
+        varchar model
+        mediumtext tool_trace
+    }
 ```
-users(id PK, email UNIQUE, display_name, password_hash, created_at)
-sessions(id PK, token UNIQUE, user_id FK, created_at, expires_at, revoked_at NULL)
-runs(id PK, user_id FK, run_date, distance_km, duration_min, created_at)
+
+Tables also have a `created_at` column. Deleting a user deletes their rows
+(`ON DELETE CASCADE`).
+
+Food has its own table because its fields differ from runs and sleep. Runs and
+sleep share `activities` because they differ only in distance.
+
+## API surface
+
+All routes except `/health` and `/auth/login` need `Authorization: Bearer <JWT>`.
+
+| Area | Routes |
+|------|--------|
+| Health | `GET /health` |
+| Auth | `POST /auth/login`, `POST /auth/logout` |
+| Runs and sleep | `GET, POST /activities`; `GET, PUT, DELETE /activities/{id}` |
+| Food log | `GET, POST /food`; `GET, PUT, DELETE /food/{id}`; `GET /food/summary` |
+| Goal | `GET, PUT /goal` |
+| Sleep | `GET /sleep/goal`, `PUT /sleep/target`, `GET /sleep/records`, `POST /sleep/recommendation`, `POST /sleep/analyse` |
+| Assistant | `POST /chat` |
+
+Request and response details are in [api/README.md](../api/README.md#endpoints).
+
+## Key flows
+
+### Logging food
+
+```mermaid
+sequenceDiagram
+    participant App as Food tab
+    participant API as FoodController / FoodLogService
+    participant DB as MySQL
+    App->>API: POST /food (JWT)
+    API->>API: Validate token, session and fields
+    API->>DB: INSERT INTO food_logs (user_id from the session)
+    API-->>App: 201 created entry
+    App->>API: GET /food?date= and GET /food/summary?date=
+    API->>DB: Entries, and totals grouped by meal
+    API-->>App: Entries and day summary
 ```
 
-`runs.user_id` scopes History: `GET /runs` returns only rows for the
-authenticated user.
+Missing macros are stored as `NULL` and count as 0 in the totals. The app shows
+a dash when no entry recorded that macro.
 
-## Security notes
-- Passwords hashed with PBKDF2 via `PasswordHasher`. No plaintext at rest or in logs.
-- Session tokens are random 256-bit values, compared as opaque strings.
-- Credentials (DB password) come from environment / user-secrets, not Git.
-  `.gitignore` excludes `appsettings.*.local.json`, `.env`, and build outputs.
-- Parameterised SQL everywhere via Dapper (no string concatenation).
+### Asking the Assistant (RAG)
 
-## Verification plan (Milestone 1 acceptance)
-1. Create `pace_and_reset` DB and tables; seed the demo user.
-2. Run the API; hit `/health`, then `/auth/login` with the demo account.
-3. From the Android emulator: sign in, save a **6 km run in 38 minutes**.
-4. Restart the app; sign in again if required; confirm the run shows in History.
-5. Confirm the row exists in MySQL and is scoped to the demo user.
+```mermaid
+sequenceDiagram
+    participant App as Assistant tab
+    participant API as ChatService
+    participant RAG as /rag/retrieve
+    participant LLM as Ollama
+    participant DB as MySQL
+    App->>API: POST /chat (question)
+    API->>RAG: Question
+    RAG-->>API: Relevant PDF sections, or none
+    API->>LLM: Question plus those sections
+    LLM-->>API: Reply
+    API->>DB: Save question and reply
+    API-->>App: Reply
+```
 
-A check is only reported as passed if it actually ran. Blocked checks (missing
-credentials, no TCP, uninstalled tools) are reported as blocked.
+- Ordinary questions use up to three sections with a similarity of at least 0.65.
+  Questions asking for a full 5K plan get the whole training guide.
+- If RAG is unavailable, the Assistant still answers, without the PDFs.
+- If Ollama is unavailable, the API returns `503` with `retryable: true` and
+  saves nothing.
 
-## Roadmap (NOT in Milestone 1)
-- Sleep logging and the sleep agent.
-- Remaining CRUD (edit/delete runs), running goals.
-- User registration from the app.
-- JWT as an optional auth mode.
-- Local Ollama chat.
-- No cloud deployment and no OpenAI key in this milestone.
+### Analysing sleep
+
+1. The app calls `POST /sleep/analyse`.
+2. The API passes the user's own JWT to the Python agent.
+3. The model chooses tools to read the sleep target and records. Each tool call
+   goes back through the API with that JWT, so ownership is checked every time.
+4. Once both are read, a fixed policy in `agent/app.py` decides the outcome: it
+   saves one recommendation if the average is below target with at least three
+   records, and otherwise saves nothing.
+
+## Security
+
+- Passwords are hashed with PBKDF2 (`PasswordHasher`).
+- Login issues a signed JWT that lasts 60 minutes. It carries a session id, so
+  logging out rejects the token immediately.
+- Every query is limited to the signed-in user. Another user's record returns
+  `404`.
+- SQL is parameterised through Dapper.
+- Secrets come from user-secrets, environment variables or a git-ignored `.env`.
+- The AI model never sees or supplies a user id.
+
+## Known limitations
+
+- The Assistant has no memory of earlier questions and cannot read the user's
+  saved runs, sleep or food.
+- The sleep agent stops after reading the data, so its advice usually comes from
+  a fixed message, not the model.
+- Overview shows only today's calories, not weekly food totals.
+- There is no in-app registration; the API creates two demo accounts.
+- The app uses plain HTTP to a local API. There is no cloud deployment.

@@ -50,7 +50,7 @@
                 android:textSize="16sp"
                 android:textColor="@color/text_primary"
                 android:textIsSelectable="true"
-                android:lineSpacingMultiplier="1.15" />
+                android:lineSpacingMultiplier="1.25" />
         </androidx.cardview.widget.CardView>
     </ScrollView>
 

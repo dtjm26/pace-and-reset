@@ -9,6 +9,32 @@
 
 ---
 
+## Food log
+
+**Captured:** 23 December 2026, on a Pixel 9 emulator, from the
+`feature/food-docs-and-ui` branch.
+
+| Check | Evidence | Result |
+|-------|----------|--------|
+| Day summary shows total calories, macros and per-meal totals | [Day summary](screenshots/food_01_day_summary.png) | Passed |
+| Add an entry; it appears under its meal and the totals update | [Before](screenshots/food_05_delete_confirm_02.png) → [after](screenshots/food_01_day_summary.png): lor mee added under Lunch, 400 → 650 kcal | Passed |
+| Missing name or calories shows an error on the field | [Field errors](screenshots/food_03_validation.png) | Passed |
+| Edit an entry; the totals update | [Before](screenshots/food_02_add_form.png) → [after](screenshots/food_04_edit_form.png): chicken rice macros changed, protein total 11.0 → 2.0 g | Passed |
+| Delete asks for confirmation; cancelling keeps the entry | [Confirmation](screenshots/food_05_delete_confirm_01.png) (before the dialog colour fix) → [after cancelling](screenshots/food_05_delete_confirm_02.png) | Passed |
+| Confirming a delete removes the entry and updates the totals | [Before](screenshots/food_01_day_summary.png) → [confirmation](screenshots/food_05_delete_confirm_03.png) → [after](screenshots/food_05_delete_confirm_04.png): lor mee removed, 650 → 400 kcal | Passed |
+| Previous day works; next day is disabled on Today | [Yesterday](screenshots/food_06_empty_day.png), [Today](screenshots/food_01_day_summary.png) | Passed |
+| The calendar opens a chosen day and blocks future dates | [Future dates greyed out](screenshots/food_09_calendar_future_blocked.png), [20 December chosen](screenshots/food_10_calendar_chosen_day.png) | Passed |
+| A day with no entries shows the empty message | [Empty day](screenshots/food_06_empty_day.png) | Passed |
+| Calories-only entries show a dash for macros, not 0.0 g | [No macros](screenshots/food_07_no_macros.png) | Passed |
+| With the API stopped, the tab shows Try again; it loads again after a restart | [API stopped](screenshots/food_08_load_error_api_stopped.png) → [restarted](screenshots/food_08_load_error_api_started.png) | Passed |
+| The second demo account cannot see the first account's entries | [First account](screenshots/food_05_delete_confirm_04.png): 400 kcal today; [second account](screenshots/food_11_second_account.png): nothing logged today | Passed |
+| Overview shows today's calories and item count, matching the Food tab | Checked by hand, no screenshot | Passed |
+| Adding, editing or deleting food today updates Overview | Checked by hand, no screenshot | Passed |
+| Tapping Food today opens the Food tab on Today, even if it was on another day | Checked by hand, no screenshot | Passed |
+| With nothing logged today, Overview shows "Nothing logged yet" | Checked by hand, no screenshot | Passed |
+
+---
+
 ## Graphite Mint + Analyse My Sleep (Milestone 6)
 
 **Part 1 redesign commit:** `c38ffdc` (dark Graphite Mint across all six screens).

@@ -32,17 +32,35 @@ from typing import Any, Optional
 import httpx
 from fastapi import FastAPI
 from pydantic import BaseModel
+import os
+import time
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("sleep-agent")
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# Allow Docker Compose to override the Ollama endpoint.
+# Keep localhost as the default for native development.
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/chat"
+)
+
 MAX_TOOL_ROUNDS = 6          # hard cap on model<->tool round trips
 OLLAMA_TIMEOUT = 180.0       # seconds for a single model call
 API_TIMEOUT = 20.0           # seconds for a single tool callback
 
 app = FastAPI(title="Pace & Reset Sleep Agent")
 
+# ---------------------------------------------------------
+# RAG ROUTER INTEGRATION
+# Author: Nurulhafizah Haron
+#
+# Register RAG retrieval alongside the existing Sleep
+# Analysis endpoints without changing their behaviour.
+# ---------------------------------------------------------
+from rag.router import router as rag_router
+
+app.include_router(rag_router)
 
 # ---- request/response contract with the .NET API ----
 
@@ -207,11 +225,54 @@ async def run_tool(client: httpx.AsyncClient, base_url: str, bearer: str,
     return json.dumps({"error": f"unknown tool {name}"})
 
 
+
 async def call_ollama(client: httpx.AsyncClient, model: str, messages: list[dict]) -> dict:
-    payload = {"model": model, "stream": False, "messages": messages, "tools": TOOLS}
-    r = await client.post(OLLAMA_URL, json=payload, timeout=OLLAMA_TIMEOUT)
+
+    # Preserve the original request behavior for diagnosis.
+    payload = {
+        "model": model,
+        "stream": False,
+        "think": False,
+        "messages": messages,
+        "tools": TOOLS
+    }
+
+    r = await client.post(
+        OLLAMA_URL,
+        json=payload,
+        timeout=OLLAMA_TIMEOUT
+    )
+
     r.raise_for_status()
-    return r.json().get("message", {})
+    data = r.json()
+
+    # Ollama reports durations in nanoseconds.
+    log.info(
+        "PERF OLLAMA model=%s load=%.2fs "
+        "prompt=%.2fs generation=%.2fs "
+        "prompt_tokens=%s generated_tokens=%s "
+        "done_reason=%s",
+        model,
+        data.get("load_duration", 0) / 1e9,
+        data.get("prompt_eval_duration", 0) / 1e9,
+        data.get("eval_duration", 0) / 1e9,
+        data.get("prompt_eval_count"),
+        data.get("eval_count"),
+        data.get("done_reason")
+    )
+
+    message = data.get("message") or {}
+
+    log.info(
+        "PERF MODEL_OUTPUT tool_calls=%d "
+        "content_present=%s thinking_present=%s",
+        len(message.get("tool_calls") or []),
+        bool(message.get("content")),
+        bool(message.get("thinking"))
+    )
+
+    return message
+
 
 
 def strip_think(text: str) -> str:
@@ -231,6 +292,8 @@ async def health() -> dict:
 
 @app.post("/analyse", response_model=AnalyseResult)
 async def analyse(req: AnalyseRequest) -> AnalyseResult:
+    analysis_start = time.perf_counter()
+
     base_url = req.api_base_url.rstrip("/")
     messages: list[dict] = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -247,7 +310,19 @@ async def analyse(req: AnalyseRequest) -> AnalyseResult:
         async with httpx.AsyncClient() as client:
             final_text = ""
             for _round in range(MAX_TOOL_ROUNDS):
+                llm_start = time.perf_counter()
+
                 msg = await call_ollama(client, req.model, messages)
+
+                # Measures the duration of each model request.
+                llm_elapsed = time.perf_counter() - llm_start
+
+                log.info(
+                    "PERF LLM round=%d duration=%.2fs",
+                    _round + 1,
+                    llm_elapsed
+                )
+                
                 tool_calls = msg.get("tool_calls") or []
                 content = strip_think(msg.get("content") or "")
 
@@ -269,9 +344,35 @@ async def analyse(req: AnalyseRequest) -> AnalyseResult:
                     save_state["trace_json"] = json.dumps(
                         [t.model_dump() for t in trace], ensure_ascii=False)
 
+                    tool_start = time.perf_counter()
+
                     result = await run_tool(
                         client, base_url, req.bearer_token, req.model,
                         name, args, save_state, policy_state)
+
+                    # This records whether the model supplied date filters
+                    if name == "get_sleep_records":
+                        records_data = policy_state.get("records") or {}
+
+                        log.info(
+                            "PERF RECORDS count=%s returned=%d "
+                            "from_date_provided=%s to_date_provided=%s",
+                            records_data.get("totalCount"),
+                            len(records_data.get("records") or []),
+                            bool(args.get("from_date")),
+                            bool(args.get("to_date"))
+                        )
+
+
+                    # Measures tool execution without exposing the JWT or tool result.
+                    tool_elapsed = time.perf_counter() - tool_start
+
+                    log.info(
+                        "PERF TOOL name=%s duration=%.2fs",
+                        name,
+                        tool_elapsed
+                    )
+                    
                     trace.append(ToolCall(tool=name, arguments=json.dumps(args, ensure_ascii=False), result=result))
                     messages.append({"role": "tool", "content": result})
 
@@ -289,8 +390,20 @@ async def analyse(req: AnalyseRequest) -> AnalyseResult:
 
             # Deterministic safety net runs in one place for both the normal and
             # the recovery paths (see _finish_with_policy).
-            return await _finish_with_policy(
-                client, base_url, req, trace, save_state, policy_state, final_text)
+            result = await _finish_with_policy(
+                client, base_url, req, trace,
+                save_state, policy_state, final_text
+            )
+
+            log.info(
+                "PERF ANALYSIS total=%.2fs status=%s "
+                "tool_calls=%d",
+                time.perf_counter() - analysis_start,
+                result.status,
+                len(result.tool_calls)
+            )
+
+            return result
     except httpx.HTTPError as ex:
         # If a model round hiccuped (e.g. Ollama slow -> ReadTimeout) but we
         # already pulled the goal and records, we can still finish correctly:
@@ -309,11 +422,7 @@ async def analyse(req: AnalyseRequest) -> AnalyseResult:
         raise HTTPException(status_code=502, detail=f"agent/model error: {ex}") from ex
 
 
-async def _finish_with_policy(client: Optional[httpx.AsyncClient], base_url: str,
-                              req: "AnalyseRequest", trace: list[ToolCall],
-                              save_state: dict[str, Any], policy_state: dict[str, Any],
-                              final_text: str = "") -> AnalyseResult:
-    """
+"""
     Apply the deterministic save policy and build the result. The model chose
     which tools to call; whether a recommendation is PERSISTED follows the real
     data policy:
@@ -323,6 +432,34 @@ async def _finish_with_policy(client: Optional[httpx.AsyncClient], base_url: str
     Used by both the normal end-of-loop path and the recovery path, so the
     outcome is identical regardless of model mood or a late model timeout.
     """
+async def _finish_with_policy(client: Optional[httpx.AsyncClient], base_url: str,
+                              req: "AnalyseRequest", trace: list[ToolCall],
+                              save_state: dict[str, Any], policy_state: dict[str, Any],
+                              final_text: str = "") -> AnalyseResult:
+
+    
+    # Required tool data must exist before evaluating sleep history.
+    # Missing tool results are an analysis failure, not evidence that
+    # the user has insufficient sleep records.
+    if (
+        policy_state.get("goal") is None
+        or policy_state.get("records") is None
+    ):
+        from fastapi import HTTPException
+
+        log.warning(
+            "Sleep analysis unavailable: required tool data missing. "
+            "goal_retrieved=%s records_retrieved=%s",
+            policy_state.get("goal") is not None,
+            policy_state.get("records") is not None
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Required sleep data could not be retrieved. Please retry."
+        )
+
+    
     decision = _policy_decision(policy_state)
     summary = final_text or decision["default_summary"]
 

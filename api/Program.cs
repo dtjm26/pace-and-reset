@@ -26,6 +26,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ActivityService>();
 builder.Services.AddScoped<GoalService>();
 builder.Services.AddScoped<SleepService>();
+builder.Services.AddScoped<FoodLogService>();
 builder.Services.AddScoped<DemoSeeder>();
 
 // JWT config (issuer, audience, signing key, expiry). The signing key must come
@@ -71,13 +72,53 @@ builder.Services.AddHttpClient<ChatService>((sp, http) =>
 builder.Services.Configure<SleepAgentOptions>(
     builder.Configuration.GetSection(SleepAgentOptions.SectionName));
 
-// SleepAgentService talks to the local Python agent over a typed HttpClient.
+// SleepAgentService talks to the local Python agent over a typed HttpClient
+// whose base address and timeout come from SleepAgentOptions.
 builder.Services.AddHttpClient<SleepAgentService>((sp, http) =>
 {
     var opts = sp.GetRequiredService<IOptions<SleepAgentOptions>>().Value;
     http.BaseAddress = new Uri(opts.BaseUrl);
     http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
 });
+
+// ---------------------------------------------------------
+// RAG RETRIEVAL SERVICE REGISTRATION
+// Author: Nurulhafizah Haron
+//
+// Connects the .NET chatbot to the FastAPI RAG endpoint.
+// ---------------------------------------------------------
+builder.Services.AddHttpClient<RagRetrievalService>(http =>
+{
+    http.BaseAddress = new Uri(
+        builder.Configuration["Rag:BaseUrl"]
+        ?? "http://sleep-agent:8099"
+    );
+
+    http.Timeout = TimeSpan.FromSeconds(30);
+});
+
+// OllamaChatProvider talks to the local Ollama server over a typed
+// HttpClient whose base address and timeout come from OllamaOptions.
+// ChatService uses IChatProvider so other AI providers can be added later.
+builder.Services.AddHttpClient<OllamaChatProvider>((sp, http) =>
+{
+    var opts = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+
+    http.BaseAddress = new Uri(opts.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+});
+
+// Register Ollama as the active chat provider for now.
+// Later, configuration will select Ollama or OpenRouter.
+// AddTransient:	A new instance is resolved each time it is requested
+builder.Services.AddTransient<IChatProvider>(sp =>
+    sp.GetRequiredService<OllamaChatProvider>());
+
+// ChatService coordinates generation and database persistence.
+// It no longer owns a provider-specific HttpClient.
+// AddScoped: One instance per HTTP request scope
+builder.Services.AddScoped<ChatService>();
+
 
 var app = builder.Build();
 

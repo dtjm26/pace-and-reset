@@ -109,3 +109,56 @@ public sealed record SleepAnalysisResultDto(
 // One entry in the demo tool-call trace: which tool the model chose, the
 // arguments it passed, and a short note about the result.
 public sealed record ToolCallTraceDto(string Tool, string Arguments, string Result);
+
+// ---- Food log ----
+// Author: Quek Xin Xian (With Claude)
+// The user types each food's calories (and optionally macros) when logging it.
+// mealType is one of breakfast | lunch | dinner | snack.
+
+// POST /food and PUT /food/{id} body.
+public sealed record UpsertFoodLogRequest(
+    [Required] DateOnly Date,
+    [Required, RegularExpression("^(breakfast|lunch|dinner|snack)$",
+        ErrorMessage = "mealType must be one of: breakfast, lunch, dinner, snack.")]
+    string MealType,
+    [Required, StringLength(200, MinimumLength = 1)] string FoodName,
+    [StringLength(100)] string? Serving,
+    [Range(0, 10000)] int Calories,
+    [Range(0, 1000)] decimal? ProteinG,
+    [Range(0, 1000)] decimal? CarbsG,
+    [Range(0, 1000)] decimal? FatG);
+
+
+// A single food entry returned to the app.
+public sealed record FoodLogDto(
+    long Id,
+    DateOnly Date,
+    string MealType,
+    string FoodName,
+    string? Serving,
+    int Calories,
+    decimal? ProteinG,
+    decimal? CarbsG,
+    decimal? FatG,
+    DateTime CreatedAt);
+
+
+// Totals for one meal on one day. Missing macros count as 0.
+public sealed record MealTotalsDto(
+    string MealType,
+    int Calories,
+    decimal ProteinG,
+    decimal CarbsG,
+    decimal FatG,
+    int EntryCount);
+
+
+// GET /food/summary?date= result: the day's totals plus a breakdown per meal
+// (only meals that have entries, in breakfast, lunch, dinner, snack order).
+public sealed record FoodDaySummaryDto(
+    DateOnly Date,
+    int TotalCalories,
+    decimal TotalProteinG,
+    decimal TotalCarbsG,
+    decimal TotalFatG,
+    IReadOnlyList<MealTotalsDto> Meals);

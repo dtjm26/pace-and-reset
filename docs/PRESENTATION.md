@@ -1,6 +1,6 @@
 ---
 marp: true
-title: Pace & Reset — Milestones 1–5
+title: Pace & Reset
 paginate: true
 ---
 
@@ -443,6 +443,51 @@ The nightly target is editable in the app; lowering it flips the same user from
   sign-out) all passed on the dark build.
 
 Analyse latency on this Mac: ~105–140s (2–3 tool rounds, qwen3:4b).
+
+---
+
+# Food log
+### A fourth tab for meals and daily calories
+
+Runs and sleep show how you train and recover. Food adds what you eat.
+
+---
+
+## Food log — what it does
+
+- Log a meal as breakfast, lunch, dinner or snack, with calories and optional
+  protein, carbs and fat
+- Edit and delete entries, with a confirmation before deleting
+- Move between days; future dates are blocked
+- See totals for the day and for each meal
+- See today's calories on Overview; tap to open the food log
+
+---
+
+## Food log — how it fits in
+
+```
+Food tab ─► FoodController ─► FoodLogService ─► food_logs (MySQL)
+```
+
+| Method | Route | Notes |
+|--------|-------|-------|
+| GET | `/food?date=` or `?from=&to=` | caller's entries |
+| GET | `/food/summary?date=` | totals for the day and per meal |
+| POST | `/food` | 201, created entry |
+| GET / PUT / DELETE | `/food/{id}` | 404 if not yours |
+
+Same rules as runs and sleep: JWT required, and every query is limited to the
+signed-in user.
+
+---
+
+## Assistant — answers from our own documents (RAG)
+
+- Eight PDFs on running, recovery and nutrition, including a Singapore hawker
+  food guide
+- Each question finds the most relevant sections, and the model answers using them
+- If retrieval is down, the Assistant still replies without the PDFs
 
 ---
 

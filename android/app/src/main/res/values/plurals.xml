@@ -5,4 +5,9 @@
         <item quantity="one">%d run</item>
         <item quantity="other">%d runs</item>
     </plurals>
+    <!-- "1 item" vs "3 items". Used for the per-meal breakdown on the Food tab. -->
+    <plurals name="food_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 </resources>

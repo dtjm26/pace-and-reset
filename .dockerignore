@@ -1,0 +1,46 @@
+# Pace & Reset - Root Docker build exclusions
+# Author: Nurulhafizah Haron
+# Additional RAG build configuration.
+
+# Git and editor files
+.git/
+.vscode/
+.idea/
+
+# Python virtual environments
+**/.venv/
+**/.venv*/
+**/venv/
+
+# Python caches
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+
+# Android local build files
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+
+# .NET build files
+**/bin/
+**/obj/
+
+# Local secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+**/*.log
+
+# Temporary RAG backups
+rag/*_backup.py
+
+# OS files
+**/.DS_Store
+**/Thumbs.db

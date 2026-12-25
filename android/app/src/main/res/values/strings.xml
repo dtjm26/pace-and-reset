@@ -37,7 +37,7 @@
     <string name="save_sleep_title">Sleep</string>
     <string name="edit_run_title">Edit run</string>
     <string name="edit_sleep_title">Edit sleep</string>
-    <string name="run_date">Date (YYYY-MM-DD)</string>
+    <string name="run_date">Date</string>
     <string name="distance_km">Distance (km)</string>
     <string name="duration_min">Duration (minutes)</string>
     <string name="save">Save</string>
@@ -61,7 +61,7 @@
 
     <!-- Assistant -->
     <string name="assistant_title">Assistant</string>
-    <string name="assistant_intro">Ask about running, sleep, or general wellness. Replies come from a local model and are general guidance, not medical advice.</string>
+    <string name="assistant_intro">Ask about running, sleep, food, or general wellness. Replies come from a local model and are general guidance, not medical advice.</string>
     <string name="assistant_hint">Ask a question…</string>
     <string name="send">Send</string>
     <string name="assistant_thinking">Thinking… this can take a moment.</string>
@@ -89,6 +89,11 @@
     <string name="stat_this_week">This week</string>
     <string name="stat_avg_sleep_short">Avg sleep</string>
     <string name="per_night">per night</string>
+    <!-- Food card on Overview -->
+    <string name="stat_food_today">Food today</string>
+    <string name="food_today_none">Nothing logged yet</string>
+    <string name="food_today_unavailable">Could not load</string>
+    <string name="food_today_open">Tap to open the food log</string>
     <string name="your_goal">Your goal</string>
     <string name="at_a_glance">This week at a glance</string>
     <string name="glance_running">Running</string>
@@ -132,4 +137,68 @@
     <string name="analyse_sleep_target_failed">Could not update the target.</string>
     <string name="tool_args_fmt">args: %1$s</string>
     <string name="tool_result_fmt">result: %1$s</string>
+
+    <!-- TS-117: Duration Picker -->
+    <string name="select_duration">Select duration</string>
+    <string name="hours">Hours</string>
+    <string name="minutes">Minutes</string>
+    <string name="duration">Duration</string>
+    <string name="duration_display_fmt">%1$dh %2$02dm</string>
+    <string name="invalid_duration">Please select a duration greater than zero.</string>
+    <string name="confirm">Confirm</string>
+
+    <!-- Food log -->
+    <string name="tab_food">Food</string>
+    <string name="food_title">Food log</string>
+    <string name="food_prev_day">Previous day</string>
+    <string name="food_next_day">Next day</string>
+    <string name="food_pick_date_desc_fmt">%1$s. Tap to choose another date.</string>
+    <string name="food_today">Today</string>
+    <string name="food_yesterday">Yesterday</string>
+    <string name="food_total_calories">Total calories</string>
+    <string name="food_protein">Protein</string>
+    <string name="food_carbs">Carbs</string>
+    <string name="food_fat">Fat</string>
+    <string name="food_by_meal">By meal</string>
+    <string name="food_kcal_fmt">%1$d kcal</string>
+    <string name="food_grams_fmt">%1$.1f g</string>
+    <!-- Shown when no entry recorded that macro, so it is not mistaken for 0 g. -->
+    <string name="food_grams_unknown">–</string>
+    <string name="food_macros_fmt">P %1$s · C %2$s · F %3$s</string>
+    <string name="food_meal_name_count_fmt">%1$s · %2$s</string>
+    <string name="food_empty">Nothing logged for this day. Tap + to add food.</string>
+    <string name="food_add">Add food</string>
+    <string name="food_edit">Edit food</string>
+    <string name="food_meal">Meal</string>
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_dinner">Dinner</string>
+    <string name="meal_snack">Snack</string>
+    <string name="food_name">Food name</string>
+    <string name="food_serving">Serving (optional, e.g. 1 plate)</string>
+    <string name="food_calories">Calories (kcal)</string>
+    <string name="food_macros_optional">Macros in grams (optional)</string>
+    <string name="food_error_name_required">Enter a food name.</string>
+    <string name="food_error_name_too_long">Food name must be 200 characters or fewer.</string>
+    <string name="food_error_serving_too_long">Serving must be 100 characters or fewer.</string>
+    <string name="food_error_calories">Enter calories between 0 and 10,000.</string>
+    <string name="food_error_grams">0–1,000 g</string>
+    <string name="food_load_failed">Could not load your food log.</string>
+    <string name="food_retry">Try again</string>
+    <string name="food_save_failed">Could not save the food entry.</string>
+    <string name="food_save_failed_fmt">Could not save: %1$s</string>
+    <string name="food_saved">Food saved</string>
+    <string name="food_deleted">Food deleted</string>
+    <string name="food_delete_title">Delete this food entry?</string>
+    <string name="food_calorie_calculator">Hawker meal calorie calculator</string>
+    <string name="food_calculator_url" translatable="false">https://www.smartcalculator.sg/health/hawker-meal-calorie-calculator</string>
+    <string name="food_no_browser">No browser app found</string>
+    <string name="food_calculator_external_desc">Hawker meal calorie calculator, opens in your browser</string>
+
+    <!-- TS-119: Sleep Analysis UI -->
+    <string name="analyse_sleep_summary_title">Sleep analysis</string>
+    <string name="analyse_sleep_recommendation_title">Recommended action</string>
+    <string name="analyse_sleep_show_agent_details">View AI Agent Details ▼</string>
+    <string name="analyse_sleep_hide_agent_details">Hide AI Agent Details ▲</string>
+    <string name="analyse_sleep_target_invalid">Select a sleep target between 1 and 24 hours.</string>
 </resources>
