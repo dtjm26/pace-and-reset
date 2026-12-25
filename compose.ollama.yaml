@@ -6,6 +6,11 @@ services:
     image: ollama/ollama:latest
     restart: unless-stopped
 
+    # Keep models loaded for up to 30 minutes after use.
+    # Reduces repeated model cold starts during development.
+    environment:
+      OLLAMA_KEEP_ALIVE: "30m"
+
     volumes:
       - ollama_models:/root/.ollama
 
