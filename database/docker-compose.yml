@@ -28,8 +28,17 @@ services:
       - ./05_milestone4_goals.sql:/docker-entrypoint-initdb.d/05_milestone4_goals.sql:ro
       - ./06_milestone6_sleep_agent.sql:/docker-entrypoint-initdb.d/06_milestone6_sleep_agent.sql:ro
       - ./07_food_log.sql:/docker-entrypoint-initdb.d/07_food_log.sql:ro
+      - ./08_milestone7_sleep_recommendations.sql:/docker-entrypoint-initdb.d/08_milestone7_sleep_recommendations.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$MYSQL_ROOT_PASSWORD"]
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "127.0.0.1",
+          "-p$MYSQL_ROOT_PASSWORD",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
