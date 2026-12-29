@@ -28,6 +28,7 @@ services:
       - ./database/05_milestone4_goals.sql:/docker-entrypoint-initdb.d/05_milestone4_goals.sql:ro
       - ./database/06_milestone6_sleep_agent.sql:/docker-entrypoint-initdb.d/06_milestone6_sleep_agent.sql:ro
       - ./database/07_food_log.sql:/docker-entrypoint-initdb.d/07_food_log.sql:ro
+      - ./database/08_activity_timestamps.sql:/docker-entrypoint-initdb.d/08_activity_timestamps.sql:ro
 
     healthcheck:
       test:

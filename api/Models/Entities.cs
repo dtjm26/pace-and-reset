@@ -30,6 +30,8 @@ public sealed class Activity
     public long UserId { get; set; }
     public string Type { get; set; } = "run";
     public DateTime ActivityDate { get; set; }
+    public DateTime? StartAt { get; set; }
+    public DateTime? EndAt { get; set; }
     public decimal? DistanceKm { get; set; }
     public int DurationMin { get; set; }
     public DateTime CreatedAt { get; set; }

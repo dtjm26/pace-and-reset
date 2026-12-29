@@ -24,22 +24,24 @@ data class LoginResponse(
     val user: UserDto
 )
 
-/** type is "run" or "sleep". distanceKm is null for sleep. */
+/** type is "run" or "sleep". Distance is null for sleep. */
 @JsonClass(generateAdapter = true)
 data class UpsertActivityRequest(
     val type: String,
-    val date: String,          // "YYYY-MM-DD"
-    val distanceKm: Double?,   // null for sleep
-    val durationMin: Int
+    val distanceKm: Double?,
+    val startAt: String,
+    val endAt: String
 )
 
 @JsonClass(generateAdapter = true)
 data class ActivityDto(
     val id: Long,
     val type: String,
-    val date: String,          // "YYYY-MM-DD"
-    val distanceKm: Double?,   // null for sleep
+    val date: String,
+    val distanceKm: Double?,
     val durationMin: Int,
+    val startAt: String?,
+    val endAt: String?,
     val createdAt: String
 ) {
     val isRun: Boolean get() = type == "run"
