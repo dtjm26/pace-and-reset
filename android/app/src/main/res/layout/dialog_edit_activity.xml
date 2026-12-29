@@ -10,14 +10,15 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <!-- Start date/time -->
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.PaceAndReset.TextField"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/run_date">
+            android:hint="@string/start_date_time">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/dateInput"
+                android:id="@+id/startInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="false"
@@ -25,11 +26,30 @@
                 android:cursorVisible="false"
                 android:inputType="none"
                 android:drawableEnd="@android:drawable/ic_menu_my_calendar"
-                android:contentDescription="@string/run_date"
                 android:textColor="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Distance: shown for runs, hidden for sleep. -->
+        <!-- End date/time -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.PaceAndReset.TextField"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/end_date_time">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/endInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:inputType="none"
+                android:drawableEnd="@android:drawable/ic_menu_my_calendar"
+                android:textColor="@color/text_primary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Distance: visible only for runs -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/distanceLayout"
             style="@style/Widget.PaceAndReset.TextField"
@@ -46,25 +66,15 @@
                 android:textColor="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- TS-117: Duration selected using a scrollable picker -->
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.PaceAndReset.TextField"
+        <!-- Read-only calculated duration -->
+        <TextView
+            android:id="@+id/calculatedDurationText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/duration">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/durationInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:focusable="false"
-                android:clickable="true"
-                android:cursorVisible="false"
-                android:inputType="none"
-                android:textColor="@color/text_primary" />
-
-        </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginTop="16dp"
+            android:text="@string/calculated_duration"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
     </LinearLayout>
 </ScrollView>

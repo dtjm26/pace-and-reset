@@ -21,7 +21,15 @@ import java.time.LocalDate
 import android.app.DatePickerDialog
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.paceandreset.app.databinding.DialogDurationPickerBinding
+import android.app.TimePickerDialog
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.Duration
+import java.time.format.DateTimeParseException
+import org.json.JSONObject
+import retrofit2.Response
 
 /**
  * History tab: runs + sleep with All/Runs/Sleep filters, a shared create/edit
@@ -40,6 +48,32 @@ class HistoryFragment : Fragment() {
 
     private val displayDateFormatter =
         DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
+
+    private val displayDateTimeFormatter =
+        DateTimeFormatter.ofPattern(
+            "dd MMM yyyy, HH:mm",
+            Locale.ENGLISH
+        )
+
+    private val apiDateTimeFormatter =
+        DateTimeFormatter.ISO_OFFSET_DATE_TIME
+
+    private fun formatDateTime(dateTime: ZonedDateTime): String =
+        dateTime.format(displayDateTimeFormatter)
+
+    private fun toApiTimestamp(dateTime: ZonedDateTime): String =
+        dateTime.format(apiDateTimeFormatter)
+
+    private fun parseApiTimestamp(value: String?): ZonedDateTime? {
+        if (value.isNullOrBlank()) return null
+
+        return try {
+            OffsetDateTime.parse(value)
+                .atZoneSameInstant(ZoneId.systemDefault())
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -116,95 +150,90 @@ class HistoryFragment : Fragment() {
             .show()
     }
 
-    private fun showEditDialog(type: String, existing: ActivityDto?) {
 
-        val dialogBinding = DialogEditActivityBinding.inflate(layoutInflater)
+    private fun showEditDialog(
+        type: String,
+        existing: ActivityDto?
+    ) {
+        val dialogBinding =
+            DialogEditActivityBinding.inflate(layoutInflater)
 
         val isRun = type == "run"
-
-        // TS-117: Store duration as total minutes for the backend.
-        var selectedDuration = existing?.durationMin ?: 0
-
-        // Display the duration in hours and minutes.
-        fun updateDurationDisplay() {
-
-            if (selectedDuration > 0) {
-                dialogBinding.durationInput.setText(
-                    formatDuration(selectedDuration)
-                )
-            } else {
-                dialogBinding.durationInput.setText("")
-            }
-        }
-
-        updateDurationDisplay()
-
-        // Open the duration picker when the field is tapped.
-        dialogBinding.durationInput.setOnClickListener {
-
-            showDurationPicker(selectedDuration) { duration ->
-
-                selectedDuration = duration
-
-                updateDurationDisplay()
-            }
-        }
 
         dialogBinding.distanceLayout.visibility =
             if (isRun) View.VISIBLE else View.GONE
 
-        // Store the selected date in ISO format for the backend.
-        var selectedDate = existing?.date?.let {
-            LocalDate.parse(it)
-        } ?: LocalDate.now()
+        // Current time rounded down to the nearest minute.
+        val now = ZonedDateTime.now()
+            .withSecond(0)
+            .withNano(0)
 
-        // Display the date in a user-friendly format.
-        fun updateDateDisplay() {
-            dialogBinding.dateInput.setText(
-                selectedDate.format(displayDateFormatter)
+        // Existing records use their saved timestamps.
+        // Legacy records have null timestamps.
+        var selectedStart: ZonedDateTime? =
+            if (existing != null)
+                parseApiTimestamp(existing.startAt)
+            else
+                now.minusHours(1)
+
+        var selectedEnd: ZonedDateTime? =
+            if (existing != null)
+                parseApiTimestamp(existing.endAt)
+            else
+                now
+
+        // Populate the distance field for existing runs.
+        if (existing != null && isRun) {
+            dialogBinding.distanceInput.setText(
+                existing.distanceKm?.toString().orEmpty()
             )
         }
 
-        updateDateDisplay()
-
-        // Open the calendar when the date field is clicked.
-        dialogBinding.dateInput.setOnClickListener {
-
-            val datePicker = DatePickerDialog(
-                requireContext(),
-                { _, year, month, day ->
-
-                    selectedDate = LocalDate.of(
-                        year,
-                        month + 1,
-                        day
-                    )
-
-                    updateDateDisplay()
-                },
-                selectedDate.year,
-                selectedDate.monthValue - 1,
-                selectedDate.dayOfMonth
+        fun updateDisplays() {
+            dialogBinding.startInput.setText(
+                selectedStart?.let(::formatDateTime).orEmpty()
             )
 
-            // Prevent selecting future dates.
-            datePicker.datePicker.maxDate =
-                System.currentTimeMillis()
+            dialogBinding.endInput.setText(
+                selectedEnd?.let(::formatDateTime).orEmpty()
+            )
 
-            datePicker.show()
-        }
+            val start = selectedStart
+            val end = selectedEnd
 
-        // Populate existing record fields.
-        if (existing != null) {
+            val duration = if (start != null && end != null) {
+                Duration.between(
+                    start.toInstant(),
+                    end.toInstant()
+                ).toMinutes()
+            } else {
+                0L
+            }
 
-//            dialogBinding.durationInput.setText(
-//                existing.durationMin.toString()
-//            )
-
-            if (isRun) {
-                dialogBinding.distanceInput.setText(
-                    (existing.distanceKm ?: 0.0).toString()
+            dialogBinding.calculatedDurationText.text =
+                getString(
+                    R.string.calculated_duration,
+                    if (duration in 1..1439) {
+                        formatDuration(duration.toInt())
+                    } else {
+                        "—"
+                    }
                 )
+        }
+
+        updateDisplays()
+
+        dialogBinding.startInput.setOnClickListener {
+            showDateTimePicker(selectedStart ?: now) {
+                selectedStart = it
+                updateDisplays()
+            }
+        }
+
+        dialogBinding.endInput.setOnClickListener {
+            showDateTimePicker(selectedEnd ?: now) {
+                selectedEnd = it
+                updateDisplays()
             }
         }
 
@@ -223,91 +252,120 @@ class HistoryFragment : Fragment() {
             .create()
 
         dialog.setOnShowListener {
+            val saveButton =
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
 
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener {
+            saveButton.setOnClickListener {
+                val start = selectedStart
+                val end = selectedEnd
 
-                    val dateForBackend = selectedDate.toString()
+                if (start == null || end == null) {
+                    toast(getString(R.string.activity_times_required))
+                    return@setOnClickListener
+                }
 
-                    val valid = submitActivity(
-                        type,
-                        existing?.id,
-                        dialogBinding,
-                        dateForBackend,
-                        selectedDuration
+                val duration = Duration.between(
+                    start.toInstant(),
+                    end.toInstant()
+                )
+
+                if (duration.isNegative || duration.isZero) {
+                    toast(getString(R.string.activity_end_after_start))
+                    return@setOnClickListener
+                }
+
+                if (duration.toMinutes() !in 1..1439) {
+                    toast(
+                        if (isRun)
+                            getString(R.string.invalid_exercise_duration)
+                        else
+                            getString(R.string.invalid_sleep_duration)
                     )
+                    return@setOnClickListener
+                }
 
-                    if (valid) {
-                        dialog.dismiss()
+                val distance = if (isRun) {
+                    dialogBinding.distanceInput.text
+                        ?.toString()
+                        ?.trim()
+                        ?.toDoubleOrNull()
+                } else {
+                    null
+                }
+
+                if (isRun && (
+                            distance == null ||
+                                    !distance.isFinite() ||
+                                    distance <= 0.0 ||
+                                    distance > 1000.0
+                            )) {
+                    dialogBinding.distanceInput.error =
+                        "Enter a valid distance greater than 0 and at most 1000 km."
+                    return@setOnClickListener
+                }
+
+                val body = UpsertActivityRequest(
+                    type = type,
+                    distanceKm = distance,
+                    startAt = toApiTimestamp(start),
+                    endAt = toApiTimestamp(end)
+                )
+
+                saveButton.isEnabled = false
+
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        val bearer =
+                            ApiClient.bearer(session.token!!)
+
+                        val response = if (existing == null) {
+                            ApiClient.service.createActivity(
+                                bearer, body
+                            )
+                        } else {
+                            ApiClient.service.updateActivity(
+                                bearer, existing.id, body
+                            )
+                        }
+
+                        when {
+                            response.code() == 401 -> {
+                                dialog.dismiss()
+                                AccountActions.handleExpiredSession(
+                                    this@HistoryFragment,
+                                    session
+                                )
+                            }
+
+                            response.isSuccessful -> {
+                                dialog.dismiss()
+                                toast(getString(R.string.activity_saved))
+                                loadActivities()
+                                (activity as? MainActivity)
+                                    ?.refreshOverview()
+                            }
+
+                            else -> {
+                                toast(
+                                    extractActivityError(response)
+                                )
+                            }
+                        }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) {
+                            throw e
+                        }
+                        toast(getString(R.string.save_activity_failed))
+                    } finally {
+                        if (dialog.isShowing) {
+                            saveButton.isEnabled = true
+                        }
                     }
                 }
+            }
         }
 
         dialog.show()
-    }
-
-    private fun submitActivity(
-        type: String,
-        existingId: Long?,
-        dialogBinding: DialogEditActivityBinding,
-        selectedDate: String,
-        selectedDuration: Int
-    ): Boolean {
-        val isRun = type == "run"
-        val date = selectedDate
-        val duration = selectedDuration
-        val distance = if (isRun) dialogBinding.distanceInput.text?.toString()?.trim()?.toDoubleOrNull() else null
-
-        val valid =
-            isValidDate(date) &&
-                    duration in 1..1439 &&
-                    (!isRun || (distance != null && distance > 0.0))
-
-        if (!valid) {
-
-            toast(
-                getString(
-                    if (isRun)
-                        R.string.invalid_run_input
-                    else
-                        R.string.invalid_sleep_input
-                )
-            )
-
-            return false
-        }
-
-
-
-        val body = UpsertActivityRequest(
-            type,
-            date,
-            if (isRun) distance else null,
-            duration
-        )
-
-        setLoading(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = if (existingId == null) {
-                    ApiClient.service.createActivity(ApiClient.bearer(session.token!!), body)
-                } else {
-                    ApiClient.service.updateActivity(ApiClient.bearer(session.token!!), existingId, body)
-                }
-                when {
-                    response.code() == 401 -> AccountActions.handleExpiredSession(this@HistoryFragment, session)
-                    response.isSuccessful -> {
-                        toast(getString(R.string.activity_saved))
-                        loadActivities()
-                        (activity as? MainActivity)?.refreshOverview()
-                    }
-                    else -> { setLoading(false); toast(getString(R.string.save_activity_failed)) }
-                }
-            } catch (e: Exception) {
-                setLoading(false); toast(getString(R.string.save_activity_failed))
-            }
-        }
-        return true
     }
 
     private fun showRowActions(item: ActivityDto) {
@@ -366,69 +424,98 @@ class HistoryFragment : Fragment() {
         )
     }
 
-    /**
-     * Displays a scrollable duration picker.
-     *
-     * @param currentDuration Previously selected duration in minutes.
-     * @param onDurationSelected Callback returning the selected duration.
-     */
-    private fun showDurationPicker(
-        currentDuration: Int,
-        onDurationSelected: (Int) -> Unit
+    private fun showDateTimePicker(
+        initial: ZonedDateTime,
+        onSelected: (ZonedDateTime) -> Unit
     ) {
+        val context = requireContext()
 
-        val pickerBinding =
-            DialogDurationPickerBinding.inflate(layoutInflater)
+        val datePicker = DatePickerDialog(
+            context,
+            { _, year, month, day ->
 
-        // Configure the hours picker.
-        pickerBinding.hoursPicker.apply {
-            minValue = 0
-            maxValue = 23
-            value = (currentDuration / 60).coerceIn(0, 23)
-            wrapSelectorWheel = false
-        }
+                val selectedDate = LocalDate.of(
+                    year,
+                    month + 1,
+                    day
+                )
 
-        // Configure the minutes picker.
-        pickerBinding.minutesPicker.apply {
-            minValue = 0
-            maxValue = 59
-            value = (currentDuration % 60).coerceIn(0, 59)
-            wrapSelectorWheel = true
-        }
+                val timePicker = TimePickerDialog(
+                    context,
+                    { _, hour, minute ->
 
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(pickerBinding.root)
-            .setPositiveButton(R.string.confirm, null)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
+                        val localDateTime = LocalDateTime.of(
+                            selectedDate,
+                            java.time.LocalTime.of(hour, minute)
+                        )
 
-        dialog.setOnShowListener {
+                        val zone = ZoneId.systemDefault()
 
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener {
+                        // Resolve the selected wall-clock time in
+                        // the device's timezone.
+                        val selectedDateTime =
+                            localDateTime.atZone(zone)
 
-                    val hours = pickerBinding.hoursPicker.value
-                    val minutes = pickerBinding.minutesPicker.value
+                        onSelected(selectedDateTime)
+                    },
+                    initial.hour,
+                    initial.minute,
+                    true
+                )
 
-                    val totalMinutes = (hours * 60) + minutes
+                timePicker.show()
+            },
+            initial.year,
+            initial.monthValue - 1,
+            initial.dayOfMonth
+        )
 
-                    if (totalMinutes <= 0) {
+        datePicker.datePicker.maxDate =
+            System.currentTimeMillis()
 
-                        toast(getString(R.string.invalid_duration))
-
-                    } else {
-
-                        onDurationSelected(totalMinutes)
-
-                        dialog.dismiss()
-                    }
-                }
-        }
-
-        dialog.show()
+        datePicker.show()
     }
 
-    private fun isValidDate(value: String): Boolean = try { LocalDate.parse(value); true } catch (_: Exception) { false }
+    private fun extractActivityError(
+        response: Response<*>
+    ): String {
+        val raw = response.errorBody()?.string()
+
+        if (raw.isNullOrBlank()) {
+            return getString(R.string.save_activity_failed)
+        }
+
+        return try {
+            val json = JSONObject(raw)
+
+            json.optString("error")
+                .ifBlank {
+                    // ASP.NET Core automatic model validation
+                    // may return ValidationProblemDetails.
+                    val errors = json.optJSONObject("errors")
+
+                    if (errors != null) {
+                        val keys = errors.keys()
+                        if (keys.hasNext()) {
+                            val key = keys.next()
+                            errors.optJSONArray(key)
+                                ?.optString(0)
+                                .orEmpty()
+                        } else {
+                            ""
+                        }
+                    } else {
+                        ""
+                    }
+                }
+                .ifBlank {
+                    getString(R.string.save_activity_failed)
+                }
+        } catch (_: Exception) {
+            getString(R.string.save_activity_failed)
+        }
+    }
+
     private fun setLoading(loading: Boolean) { binding.progress.visibility = if (loading) View.VISIBLE else View.GONE }
     private fun toast(msg: String) = Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
 }

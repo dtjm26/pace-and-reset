@@ -22,11 +22,20 @@ public sealed record LoginResponse(string Token, DateTime ExpiresAt, UserDto Use
 public sealed record UpsertActivityRequest(
     [Required, RegularExpression("^(run|sleep)$", ErrorMessage = "type must be 'run' or 'sleep'.")]
     string Type,
+    // Optional: required/positive for runs, must be absent for sleep.
+    // Enforced in the controller so the message is specific to each type.
+    [Range(0.01, 1000)] decimal? DistanceKm,
+    [Required] DateTimeOffset? StartAt,
+    [Required] DateTimeOffset? EndAt);
+
+/*public sealed record UpsertActivityRequest(
+    [Required, RegularExpression("^(run|sleep)$", ErrorMessage = "type must be 'run' or 'sleep'.")]
+    string Type,
     [Required] DateOnly Date,
     // Optional: required/positive for runs, must be absent for sleep. Enforced in
     // the controller so the message is specific to each type.
     [Range(0.01, 1000)] decimal? DistanceKm,
-    [Range(1, 100000)] int DurationMin);
+    [Range(1, 1439, ErrorMessage = "Activity duration must be greater than 0 and less than 24 hours.")] int DurationMin);*/
 
 public sealed record ActivityDto(
     long Id,
@@ -34,6 +43,8 @@ public sealed record ActivityDto(
     DateOnly Date,
     decimal? DistanceKm,
     int DurationMin,
+    DateTimeOffset? StartAt,
+    DateTimeOffset? EndAt,
     DateTime CreatedAt);
 
 // ---- Chat / Assistant (Milestone 3) ----

@@ -47,6 +47,16 @@
     <string name="invalid_run_input">Enter a valid date, distance, and duration.</string>
     <string name="invalid_sleep_input">Enter a valid date and duration.</string>
 
+    <!-- Activity interval validation -->
+    <string name="start_date_time">Start date and time</string>
+    <string name="end_date_time">End date and time</string>
+    <string name="calculated_duration">Calculated duration: %1$s</string>
+    <string name="time_not_recorded">Time not recorded</string>
+    <string name="activity_times_required">Please select start and end times.</string>
+    <string name="activity_end_after_start">End time must be after start time.</string>
+    <string name="invalid_sleep_duration">Sleep duration must be greater than 0 and less than 24 hours.</string>
+    <string name="invalid_exercise_duration">Exercise duration must be greater than 0 and less than 24 hours.</string>
+
     <!-- Delete confirmation -->
     <string name="delete_title">Delete this record?</string>
     <string name="delete_message">This cannot be undone.</string>
@@ -119,6 +129,7 @@
     <string name="goal_save_failed">Could not save the goal.</string>
     <string name="goal_no_race_date">No race date set</string>
     <string name="goal_race_date_fmt">Race date: %1$s</string>
+
     <!-- Analyse My Sleep (Milestone 6) -->
     <string name="analyse_sleep">Analyse my sleep</string>
     <string name="analyse_sleep_run">Analyse my sleep</string>

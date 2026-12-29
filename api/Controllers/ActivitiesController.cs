@@ -45,8 +45,16 @@ public sealed class ActivitiesController : ControllerBase
     {
         if (!TypeShapeValid(req, out var error)) return BadRequest(new { error });
 
-        var created = await _activities.CreateAsync(CurrentUserId, req, ct);
-        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+        try
+        {
+            var created = await _activities.CreateAsync(CurrentUserId, req, ct);
+            return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+        }
+        catch (ActivityValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+
+        }
     }
 
     // PUT /activities/{id}  (full update)
@@ -55,8 +63,16 @@ public sealed class ActivitiesController : ControllerBase
     {
         if (!TypeShapeValid(req, out var error)) return BadRequest(new { error });
 
-        var updated = await _activities.UpdateAsync(CurrentUserId, id, req, ct);
-        return updated is null ? NotFound() : Ok(updated);
+        try
+        {
+            var updated = await _activities.UpdateAsync(CurrentUserId, id, req, ct);
+            return updated is null ? NotFound() : Ok(updated);
+        }
+        catch (ActivityValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+
+        }
     }
 
     // DELETE /activities/{id}

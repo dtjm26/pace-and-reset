@@ -83,6 +83,15 @@
                     android:textSize="14sp"
                     tools:text="6:20 /km" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/intervalText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                tools:text="22:00 – 06:00 (2026-12-17)" />
         </LinearLayout>
 
         <ImageView
