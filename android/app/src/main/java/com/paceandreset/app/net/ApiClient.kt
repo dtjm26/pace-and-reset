@@ -1,3 +1,5 @@
+// Author: Tay Jun Ming, Dominic
+
 package com.paceandreset.app.net
 
 import com.paceandreset.app.BuildConfig

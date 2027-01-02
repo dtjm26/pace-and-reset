@@ -1,3 +1,5 @@
+// Author: Koh Xiu Ming, Chloe Kwek
+
 package com.paceandreset.app.ui
 
 import android.content.Context

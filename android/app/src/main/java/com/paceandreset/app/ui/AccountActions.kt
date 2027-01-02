@@ -1,3 +1,5 @@
+//Author: Koh Xiu Ming
+
 package com.paceandreset.app.ui
 
 import android.content.Intent
