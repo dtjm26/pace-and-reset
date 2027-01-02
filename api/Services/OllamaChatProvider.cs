@@ -58,22 +58,22 @@ public sealed class OllamaChatProvider : IChatProvider
         CancellationToken ct)
     {
         
-    // Send a concise, non-thinking request to Ollama.
-    // This applies only to the normal Assistant chatbot.
-    // The Python sleep agent is not modified.
-    var payload = new OllamaChatRequest(
-        Model: _options.Model,
-        Stream: false,
-        Think: false,
-        Options: new OllamaGenerationOptions(
-            NumPredict: 500 //Xin Xian: Increase limit to avoid truncated responses.
-        ),
-        Messages: new[]
-        {
-            new OllamaMessage("system", SystemPrompt),
-            new OllamaMessage("user", question)
-        }
-    );
+        // Send a concise, non-thinking request to Ollama.
+        // This applies only to the normal Assistant chatbot.
+        // The Python sleep agent is not modified.
+        var payload = new OllamaChatRequest(
+            Model: _options.Model,
+            Stream: false,
+            Think: false,
+            Options: new OllamaGenerationOptions(
+                NumPredict: 500 //Xin Xian: Increase limit to avoid truncated responses.
+            ),
+            Messages: new[]
+            {
+                new OllamaMessage("system", SystemPrompt),
+                new OllamaMessage("user", question)
+            }
+        );
 
 
         HttpResponseMessage response;
@@ -123,6 +123,40 @@ public sealed class OllamaChatProvider : IChatProvider
                     "The assistant returned an unexpected response. Please try again.",
                     ex);
             }
+
+
+            // Log Ollama's built-in performance metrics if available.
+            if (parsed is not null)
+            {
+                double loadSeconds =
+                    parsed.LoadDuration / 1_000_000_000.0;
+
+                double promptSeconds =
+                    parsed.PromptEvalDuration / 1_000_000_000.0;
+
+                double generationSeconds =
+                    parsed.EvalDuration / 1_000_000_000.0;
+
+                double tokensPerSecond =
+                    generationSeconds > 0
+                        ? parsed.EvalCount / generationSeconds
+                        : 0;
+
+                _log.LogInformation(
+                    "PERF OLLAMA CHAT load={Load:F2}s " +
+                    "prompt={Prompt:F2}s generation={Generation:F2}s " +
+                    "prompt_tokens={PromptTokens} " +
+                    "generated_tokens={GeneratedTokens} " +
+                    "tokens_per_second={TokensPerSecond:F2}",
+                    loadSeconds,
+                    promptSeconds,
+                    generationSeconds,
+                    parsed.PromptEvalCount,
+                    parsed.EvalCount,
+                    tokensPerSecond
+                );
+            }
+
 
             return CleanReply(parsed?.Message?.Content ?? "");
         }
@@ -179,6 +213,26 @@ private sealed record OllamaGenerationOptions(
         [property: JsonPropertyName("role")] string Role,
         [property: JsonPropertyName("content")] string Content);
 
+    
+    // This allows .NET to deserialize Ollama's built-in performance metrics.
     private sealed record OllamaChatResponse(
-        [property: JsonPropertyName("message")] OllamaMessage? Message);
+        [property: JsonPropertyName("message")]
+        OllamaMessage? Message,
+
+        [property: JsonPropertyName("load_duration")]
+        long LoadDuration,
+
+        [property: JsonPropertyName("prompt_eval_duration")]
+        long PromptEvalDuration,
+
+        [property: JsonPropertyName("eval_duration")]
+        long EvalDuration,
+
+        [property: JsonPropertyName("prompt_eval_count")]
+        int PromptEvalCount,
+
+        [property: JsonPropertyName("eval_count")]
+        int EvalCount
+    );
+
 }

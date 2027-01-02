@@ -8,6 +8,8 @@ import android.content.SharedPreferences
  * SharedPreferences, which is private to the app sandbox. (EncryptedSharedPreferences
  * from androidx.security is a drop-in upgrade and is noted in the roadmap; it is
  * omitted here to keep Milestone 1 dependency-light and reproducible.)
+ * 
+ * Author: Tay Jun Ming, Dominic
  */
 class SessionStore(context: Context) {
 

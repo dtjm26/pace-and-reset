@@ -22,6 +22,8 @@ runs a bounded model/tool loop against the local Ollama model (qwen3:4b):
 
 Identity, access, and the database all stay on the .NET side. This service holds
 no credentials and talks only to localhost (Ollama + the API callback).
+
+Author: Aufa, Hafizah
 """
 from __future__ import annotations
 

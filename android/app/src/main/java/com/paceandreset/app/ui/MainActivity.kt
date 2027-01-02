@@ -1,3 +1,5 @@
+// Author: Quek Xin Xian
+
 package com.paceandreset.app.ui
 
 import android.content.Intent

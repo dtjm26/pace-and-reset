@@ -1,6 +1,7 @@
 using Dapper;
 using PaceAndReset.Api.Data;
 using PaceAndReset.Api.Models;
+using System.Diagnostics;
 
 namespace PaceAndReset.Api.Services;
 
@@ -31,10 +32,13 @@ public sealed class ChatService
     // Author: Nurulhafizah Haron
     private readonly RagRetrievalService _rag;
 
-    public ChatService(IChatProvider provider, Db db, RagRetrievalService rag)
+    private readonly ILogger<ChatService> _logger;
+
+    public ChatService(IChatProvider provider, Db db, RagRetrievalService rag, ILogger<ChatService> logger)
     {
         _provider = provider;
         _db = db;
+        _logger = logger;
 
         // Author: Nurulhafizah Haron
         _rag = rag;
@@ -54,9 +58,18 @@ public sealed class ChatService
         // Retrieve relevant information from the wellness PDFs.
         // The original user question remains unchanged.
         // ---------------------------------------------------------
+        var totalTimer = Stopwatch.StartNew();
+        var ragTimer = Stopwatch.StartNew();
+
         string? ragContext = await _rag.RetrieveContextAsync(
             question,
             ct);
+
+        ragTimer.Stop();
+        _logger.LogInformation(
+            "PERF CHAT RAG duration={DurationMs}ms context_chars={ContextChars}",
+            ragTimer.ElapsedMilliseconds,
+            ragContext?.Length ?? 0);
 
         // Prepare the question sent to the AI provider.
         string promptForProvider = question;
@@ -89,7 +102,19 @@ public sealed class ChatService
         // Preserve the existing AI provider.
         // Author of original provider integration: Syahmul
         // STEP 1: Ask the selected provider to generate a reply.
-        var result = await _provider.GenerateAsync(promptForProvider, ct);
+        
+        var llmTimer = Stopwatch.StartNew();
+
+        var result = await _provider.GenerateAsync(
+            promptForProvider,
+            ct);
+
+        llmTimer.Stop();
+
+        _logger.LogInformation(
+            "PERF CHAT LLM duration={DurationMs}ms",
+            llmTimer.ElapsedMilliseconds);
+
 
         // STEP 2: Reject empty responses.
         // Never save an empty AI reply to MySQL.
@@ -99,13 +124,24 @@ public sealed class ChatService
                 "The assistant returned an empty reply.");
         }
 
-        // STEP 3: Preserve the existing database behavior.
+        // STEP 3: Preserve the existing database behavior.        
+        var dbTimer = Stopwatch.StartNew();
+
         await SaveAsync(
             userId,
             question,
             result.Reply,
             result.Model,
             ct);
+
+        dbTimer.Stop();
+        totalTimer.Stop();
+
+        _logger.LogInformation(
+            "PERF CHAT DB duration={DbMs}ms total={TotalMs}ms",
+            dbTimer.ElapsedMilliseconds,
+            totalTimer.ElapsedMilliseconds);
+
 
         // STEP 4: Preserve the Android response contract:
         // { reply, model }

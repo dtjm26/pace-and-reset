@@ -1,3 +1,5 @@
+// Author: Tay Jun Ming, Koh Xiu Ming, Chloe Kwek, Hafizah, Quek Xin Xian
+
 package com.paceandreset.app.net
 
 import com.squareup.moshi.JsonClass
